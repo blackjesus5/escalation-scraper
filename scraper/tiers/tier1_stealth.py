@@ -1,3 +1,5 @@
+import inspect
+
 from scraper.result import ScrapeResult, BlockedError
 from scraper.detect import is_blocked, is_binary
 from scraper.parse import html_to_markdown
@@ -16,13 +18,18 @@ class StealthTier:
 
     def _real_fetch(self, url: str):
         from scrapling.fetchers import StealthyFetcher
-        # .fetch is a classmethod — no instantiation. Returns a Selector-like page
-        # exposing .status, .headers, .html_content, .css(), .get_all_text().
-        return StealthyFetcher.fetch(url)
+        # async_fetch is a classmethod — no instantiation. The sync .fetch() drives
+        # Playwright's sync API, which raises inside a running asyncio loop, so use
+        # the async variant here. Returns a Response exposing .status, .headers
+        # (dict), .html_content, .css(), .get_all_text(). Returns a coroutine that
+        # fetch() awaits below.
+        return StealthyFetcher.async_fetch(url)
 
     async def fetch(self, url: str) -> ScrapeResult:
         fetch_fn = self._fetch_fn or self._real_fetch
         resp = fetch_fn(url)
+        if inspect.isawaitable(resp):
+            resp = await resp
         html = getattr(resp, "html_content", "") or ""
         status = getattr(resp, "status", 200)
         ct = resp.headers.get("content-type", "") if getattr(resp, "headers", None) else ""
