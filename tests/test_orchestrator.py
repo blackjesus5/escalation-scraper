@@ -35,3 +35,20 @@ async def test_records_attempts_in_meta():
     orch = Orchestrator([BlockedTier(1), OkTier(2)])
     r = await orch.scrape("https://x.com")
     assert r.meta["attempts"] == [1, 2]
+
+
+from scraper.orchestrator import build_orchestrator
+from scraper.config import Settings
+
+def test_build_includes_only_enabled_tiers():
+    s = Settings(_env_file=None, enable_agent=False, enable_api=False)
+    orch = build_orchestrator(s)
+    tiers = [t.tier for t in orch.tiers]
+    assert tiers == [1, 2]
+
+def test_build_adds_agent_and_api_when_usable():
+    s = Settings(_env_file=None, enable_agent=True, browser_use_api_key="bu-x",
+                 enable_api=True, firecrawl_api_key="fc-x")
+    orch = build_orchestrator(s)
+    tiers = [t.tier for t in orch.tiers]
+    assert tiers == [1, 2, 3, 4]
