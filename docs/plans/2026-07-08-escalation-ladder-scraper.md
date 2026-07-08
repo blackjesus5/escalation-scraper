@@ -71,16 +71,18 @@ README.md
 
 These are the exact, current APIs the tier code below is written against. If Task 0's smoke test disagrees with any line here, fix the tier file, not the test.
 
+Versions confirmed installed on Python 3.11.15 (Task 0): scrapling 0.4.10, markitdown 0.1.6, pydantic 2.12.5, pydantic-settings 2.14.2, crawlee 1.8.1, playwright 1.61.0, browser-use 0.13.3, firecrawl-py 4.32.0.
+
 | Package | Import | Call | Result access |
 |---------|--------|------|---------------|
-| Scrapling (fetch) | `from scrapling.fetchers import StealthyFetcher` | `StealthyFetcher.fetch(url)` (classmethod, **no** `()`) | page `.status`, `.get_all_text()`, `.css()`, `.html_content` |
-| Scrapling (parse) | `from scrapling import Selector` | `Selector(html, url="", adaptive=True)` | `.css_first(sel).text`, `.get_all_text()` |
+| Scrapling (fetch) | `from scrapling.fetchers import StealthyFetcher` | **`await StealthyFetcher.async_fetch(url)`** — the sync `.fetch()` drives Playwright's sync API and RAISES inside an asyncio loop; must use the async coroutine. Needs `scrapling[fetchers]`. | `Response` (`scrapling.engines.toolbelt.custom.Response`) with `.status` (int), `.html_content` (str), `.headers` (dict) |
+| Scrapling (parse) | `from scrapling import Selector` | `Selector(html, url="", adaptive=True)` | `.css(sel)` returns a **list** → `.css(sel)[0].text`; `.get_all_text()`. **No `.css_first()` in 0.4.10.** |
 | Crawlee | `from crawlee.crawlers import PlaywrightCrawler, PlaywrightCrawlingContext` | `PlaywrightCrawler(max_requests_per_crawl=1)` | `ctx.page.content()`, `ctx.response.status` |
 | browser-use | `from browser_use import Agent, ChatBrowserUse` | `Agent(task=..., llm=ChatBrowserUse(model="bu-2-0"))`; `await agent.run()` | `history.final_result()`; auth via `BROWSER_USE_API_KEY` env |
-| Firecrawl | `from firecrawl import Firecrawl` | `Firecrawl(api_key=...).scrape(url, formats=["markdown"])` | `res["markdown"]` / `res.markdown` |
+| Firecrawl | `from firecrawl import Firecrawl` | **instance** method: `Firecrawl(api_key=...).scrape(url, formats=["markdown"])` (not a classmethod — instantiate first) | `res["markdown"]` / `res.markdown` (a `Document`) |
 | markitdown | `from markitdown import MarkItDown` | `MarkItDown().convert(path)` | `.text_content` |
 
-**Stale names to avoid** (from the earlier draft): `scrapling.Adaptor` / `auto_match=` → now `Selector` / `adaptive=`; `scrapling.StealthyFetcher()` instance → now classmethod; `browser_use` + `langchain_openai.ChatOpenAI` → now `ChatBrowserUse`; `FirecrawlApp` / `.scrape_url(params=...)` → now `Firecrawl` / `.scrape(formats=...)`; `crawlee.playwright_crawler` → now `crawlee.crawlers`.
+**Stale names to avoid** (from the earlier draft): `scrapling.Adaptor` / `auto_match=` → now `Selector` / `adaptive=`; `scrapling.StealthyFetcher()` instance → now classmethod; `.css_first()` → now `.css()[0]`; `browser_use` + `langchain_openai.ChatOpenAI` → now `ChatBrowserUse`; `FirecrawlApp` / `.scrape_url(params=...)` → now `Firecrawl(...)` instance / `.scrape(formats=...)`; `crawlee.playwright_crawler` → now `crawlee.crawlers`. Install `scrapling[fetchers]`, not bare `scrapling`.
 
 ---
 
@@ -94,7 +96,7 @@ These are the exact, current APIs the tier code below is written against. If Tas
 - [ ] **Step 1: Install everything**
 
 ```bash
-pip install -e ".[browser,agent,api,dev]"
+pip install "scrapling[fetchers]" markitdown pydantic pydantic-settings "crawlee[playwright]" playwright browser-use firecrawl-py pytest pytest-asyncio
 playwright install chromium
 ```
 
@@ -115,17 +117,17 @@ def check(label, fn):
 # Scrapling fetch
 check("scrapling.fetchers.StealthyFetcher.fetch is classmethod", lambda: (
     __import__("scrapling.fetchers", fromlist=["StealthyFetcher"]).StealthyFetcher.fetch))
-# Scrapling parse
+# Scrapling parse (.css returns a list in 0.4.x — no .css_first)
 check("scrapling.Selector(adaptive=) parses html", lambda: (
-    __import__("scrapling", fromlist=["Selector"]).Selector("<a class='x'>hi</a>", url="", adaptive=True).css_first(".x").text))
+    __import__("scrapling", fromlist=["Selector"]).Selector("<a class='x'>hi</a>", url="", adaptive=True).css(".x")[0].text))
 # Crawlee
 check("crawlee.crawlers imports PlaywrightCrawler", lambda: (
     __import__("crawlee.crawlers", fromlist=["PlaywrightCrawler", "PlaywrightCrawlingContext"])))
 # browser-use
 check("browser_use exposes Agent + ChatBrowserUse", lambda: (
     __import__("browser_use", fromlist=["Agent", "ChatBrowserUse"]).ChatBrowserUse))
-# Firecrawl
-check("firecrawl.Firecrawl has .scrape", lambda: (
+# Firecrawl (.scrape is an INSTANCE method — check on the class object's attribute, not hasattr)
+check("firecrawl.Firecrawl defines scrape", lambda: (
     inspect.signature(__import__("firecrawl", fromlist=["Firecrawl"]).Firecrawl.scrape)))
 # markitdown
 check("markitdown.MarkItDown().convert", lambda: (
@@ -167,17 +169,21 @@ name = "escalation-scraper"
 version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = [
-    "scrapling>=0.2",
-    "markitdown>=0.0.1a2",
-    "pydantic>=2.6",
-    "pydantic-settings>=2.2",
+    "scrapling[fetchers]>=0.4",   # [fetchers] pulls curl_cffi — StealthyFetcher fails to import without it (Task 0 finding)
+    "markitdown>=0.1",
+    "pydantic>=2.12",
+    "pydantic-settings>=2.14",
 ]
 
 [project.optional-dependencies]
-browser = ["crawlee[playwright]>=0.3", "playwright>=1.44"]
-agent = ["browser-use>=0.1"]
-api = ["firecrawl-py>=1.0"]
-dev = ["pytest>=8", "pytest-asyncio>=0.23"]
+browser = ["crawlee[playwright]>=1.8", "playwright>=1.61"]
+agent = ["browser-use>=0.13"]
+api = ["firecrawl-py>=4.0"]
+dev = ["pytest>=8", "pytest-asyncio>=1.0"]
+
+# Known conflict (Task 0): scrapling[fetchers] wants anyio>=4.13, browser-use pins anyio==4.12.1.
+# anyio 4.14.x imports+runs fine for both. If pip's resolver hard-fails when [agent] is installed,
+# accept the resolver warning (both work) or pin anyio==4.14.1 explicitly here.
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
@@ -421,8 +427,8 @@ def extract_fields(html: str, selectors: dict[str, str]) -> dict[str, str | None
     page = Selector(html, url="", adaptive=True)
     out: dict[str, str | None] = {}
     for name, css in selectors.items():
-        el = page.css_first(css)
-        out[name] = el.text.strip() if el else None
+        els = page.css(css)          # Scrapling 0.4.x: .css() returns a list (no .css_first())
+        out[name] = els[0].text.strip() if els else None
     return out
 ```
 
@@ -431,7 +437,7 @@ def extract_fields(html: str, selectors: dict[str, str]) -> dict[str, str | None
 Run: `pytest tests/test_parse.py -v`
 Expected: PASS (3 passed)
 
-> Note (from Task 0): the public API used here is `Selector(html, url, adaptive)` + `.css_first()` + `.text`. If Task 0 flagged a different import path for `Selector`, apply the correction the spike recorded.
+> Note (from Task 0, verified on Scrapling 0.4.10): the public API used here is `Selector(html, url, adaptive)` + `.css(sel)` (returns a **list**) + element `.text`. There is no `.css_first()` in this version — take `[0]` and guard for the empty list, as above.
 
 - [ ] **Step 5: Commit**
 
@@ -602,13 +608,17 @@ class StealthTier:
 
     def _real_fetch(self, url: str):
         from scrapling.fetchers import StealthyFetcher
-        # .fetch is a classmethod — no instantiation. Returns a Selector-like page
-        # exposing .status, .headers, .html_content, .css(), .get_all_text().
-        return StealthyFetcher.fetch(url)
+        # Use async_fetch (a coroutine): the sync .fetch() raises "Playwright Sync
+        # API inside the asyncio loop" when called from the async orchestrator.
+        # Verified live in Task 11 — Response exposes .status/.html_content/.headers.
+        return StealthyFetcher.async_fetch(url)
 
     async def fetch(self, url: str) -> ScrapeResult:
+        import inspect
         fetch_fn = self._fetch_fn or self._real_fetch
         resp = fetch_fn(url)
+        if inspect.isawaitable(resp):   # real path returns a coroutine; injected fakes don't
+            resp = await resp
         html = getattr(resp, "html_content", "") or ""
         status = getattr(resp, "status", 200)
         ct = resp.headers.get("content-type", "") if getattr(resp, "headers", None) else ""
