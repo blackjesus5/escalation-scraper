@@ -75,7 +75,7 @@ Versions confirmed installed on Python 3.11.15 (Task 0): scrapling 0.4.10, marki
 
 | Package | Import | Call | Result access |
 |---------|--------|------|---------------|
-| Scrapling (fetch) | `from scrapling.fetchers import StealthyFetcher` | `StealthyFetcher.fetch(url)` (classmethod, **no** `()`; needs `scrapling[fetchers]`) | page `.status`, `.get_all_text()`, `.css()`, `.html_content` |
+| Scrapling (fetch) | `from scrapling.fetchers import StealthyFetcher` | **`await StealthyFetcher.async_fetch(url)`** — the sync `.fetch()` drives Playwright's sync API and RAISES inside an asyncio loop; must use the async coroutine. Needs `scrapling[fetchers]`. | `Response` (`scrapling.engines.toolbelt.custom.Response`) with `.status` (int), `.html_content` (str), `.headers` (dict) |
 | Scrapling (parse) | `from scrapling import Selector` | `Selector(html, url="", adaptive=True)` | `.css(sel)` returns a **list** → `.css(sel)[0].text`; `.get_all_text()`. **No `.css_first()` in 0.4.10.** |
 | Crawlee | `from crawlee.crawlers import PlaywrightCrawler, PlaywrightCrawlingContext` | `PlaywrightCrawler(max_requests_per_crawl=1)` | `ctx.page.content()`, `ctx.response.status` |
 | browser-use | `from browser_use import Agent, ChatBrowserUse` | `Agent(task=..., llm=ChatBrowserUse(model="bu-2-0"))`; `await agent.run()` | `history.final_result()`; auth via `BROWSER_USE_API_KEY` env |
@@ -608,13 +608,17 @@ class StealthTier:
 
     def _real_fetch(self, url: str):
         from scrapling.fetchers import StealthyFetcher
-        # .fetch is a classmethod — no instantiation. Returns a Selector-like page
-        # exposing .status, .headers, .html_content, .css(), .get_all_text().
-        return StealthyFetcher.fetch(url)
+        # Use async_fetch (a coroutine): the sync .fetch() raises "Playwright Sync
+        # API inside the asyncio loop" when called from the async orchestrator.
+        # Verified live in Task 11 — Response exposes .status/.html_content/.headers.
+        return StealthyFetcher.async_fetch(url)
 
     async def fetch(self, url: str) -> ScrapeResult:
+        import inspect
         fetch_fn = self._fetch_fn or self._real_fetch
         resp = fetch_fn(url)
+        if inspect.isawaitable(resp):   # real path returns a coroutine; injected fakes don't
+            resp = await resp
         html = getattr(resp, "html_content", "") or ""
         status = getattr(resp, "status", 200)
         ct = resp.headers.get("content-type", "") if getattr(resp, "headers", None) else ""
