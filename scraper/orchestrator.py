@@ -4,16 +4,28 @@ from scraper.result import ScrapeResult, BlockedError
 class Orchestrator:
     """Runs a URL down an ordered list of tiers. Returns the first ScrapeResult
     that is ok; escalates on BlockedError or empty result. Raises BlockedError
-    only if every tier fails."""
+    only if every tier fails. If a TierMemory is supplied, starts each URL at the
+    tier that last succeeded for its domain and records the new winner."""
 
-    def __init__(self, tiers):
+    def __init__(self, tiers, memory=None):
         self.tiers = tiers
+        self.memory = memory
+
+    def _ordered(self, url: str):
+        if not self.memory:
+            return self.tiers
+        remembered = self.memory.get(url)
+        if remembered is None:
+            return self.tiers
+        preferred = [t for t in self.tiers if t.tier == remembered]
+        rest = [t for t in self.tiers if t.tier != remembered]
+        return preferred + rest
 
     async def scrape(self, url: str) -> ScrapeResult:
         attempts: list[int] = []
         last_error: BlockedError | None = None
 
-        for tier in self.tiers:
+        for tier in self._ordered(url):
             attempts.append(tier.tier)
             try:
                 result = await tier.fetch(url)
@@ -22,8 +34,9 @@ class Orchestrator:
                 continue
             if result.ok:
                 result.meta["attempts"] = attempts
+                if self.memory:
+                    self.memory.record(url, result.tier)
                 return result
-            # empty but not raised (e.g. binary marker) -> escalate
             last_error = BlockedError(f"tier{tier.tier} empty", status=result.status)
 
         raise BlockedError(
@@ -50,4 +63,6 @@ def build_orchestrator(settings) -> "Orchestrator":
         tiers.append(AgentTier(api_key=settings.browser_use_api_key))
     if settings.api_usable:
         tiers.append(ApiTier(api_key=settings.firecrawl_api_key))
-    return Orchestrator(tiers)
+    from scraper.memory import TierMemory
+    memory = TierMemory(path=".scraper_memory.json")
+    return Orchestrator(tiers, memory=memory)
