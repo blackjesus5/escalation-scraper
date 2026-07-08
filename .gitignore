@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+# Project runtime
+.scraper_memory.json
+spike/
+# macOS / editors
+.DS_Store
+.cursor/
