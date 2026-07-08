@@ -3,10 +3,11 @@ from scraper.tiers.tier1_stealth import StealthTier
 from scraper.result import BlockedError
 
 class FakeResp:
-    def __init__(self, status, html, content_type="text/html"):
+    def __init__(self, status, html, content_type="text/html", body=None):
         self.status = status
         self.html_content = html
         self.headers = {"content-type": content_type}
+        self.body = body
 
 @pytest.mark.asyncio
 async def test_tier1_returns_result_on_good_page():
@@ -15,6 +16,19 @@ async def test_tier1_returns_result_on_good_page():
     r = await tier.fetch("https://x.com")
     assert r.tier == 1
     assert r.ok
+
+@pytest.mark.asyncio
+async def test_tier1_converts_binary_via_injected_converter():
+    resp = FakeResp(200, "", content_type="application/pdf", body=b"%PDF-1.4 fake")
+    tier = StealthTier(
+        fetch_fn=lambda url: resp,
+        convert_bytes_fn=lambda raw, hint: "# Converted PDF",
+    )
+    r = await tier.fetch("https://x.com/doc.pdf")
+    assert r.tier == 1
+    assert r.markdown == "# Converted PDF"
+    assert r.meta["binary"] is True
+    assert r.ok is True
 
 @pytest.mark.asyncio
 async def test_tier1_raises_blocked_on_403():

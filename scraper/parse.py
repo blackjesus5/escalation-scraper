@@ -1,4 +1,7 @@
+import os
+import tempfile
 from pathlib import Path
+from urllib.parse import urlparse
 
 from markitdown import MarkItDown
 from scrapling import Selector
@@ -6,11 +9,25 @@ from scrapling import Selector
 _md = MarkItDown()
 
 
+def bytes_to_markdown(data: bytes, filename_hint: str) -> str:
+    """Convert raw document bytes (PDF/DOCX/XLSX/...) to Markdown via markitdown.
+    filename_hint supplies the extension markitdown uses to pick a converter."""
+    ext = Path(urlparse(filename_hint).path).suffix or ".bin"
+    tmp = tempfile.NamedTemporaryFile(suffix=ext, delete=False)
+    try:
+        tmp.write(data)
+        tmp.close()
+        return _md.convert(tmp.name).text_content
+    finally:
+        try:
+            os.unlink(tmp.name)
+        except OSError:
+            pass
+
+
 def html_to_markdown(html: str) -> str:
-    """Convert an HTML string to clean Markdown via markitdown (writes a temp .html)."""
-    tmp = Path("/tmp/_scrape_page.html")
-    tmp.write_text(html, encoding="utf-8")
-    return _md.convert(str(tmp)).text_content
+    """Convert an HTML string to clean Markdown via markitdown (via a unique temp .html)."""
+    return bytes_to_markdown(html.encode("utf-8"), "page.html")
 
 
 def file_to_markdown(path: str) -> str:

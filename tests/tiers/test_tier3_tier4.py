@@ -15,3 +15,9 @@ async def test_tier4_returns_api_markdown():
     r = await tier.fetch("https://x.com")
     assert r.tier == 4
     assert "firecrawl" in r.markdown.lower()
+
+@pytest.mark.asyncio
+async def test_tier4_reads_status_from_metadata():
+    tier = ApiTier(scrape_fn=lambda url: {"markdown": "# ok", "metadata": {"statusCode": 201}})
+    r = await tier.fetch("https://x.com")
+    assert r.status == 201

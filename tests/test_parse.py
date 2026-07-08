@@ -1,4 +1,11 @@
-from scraper.parse import html_to_markdown, extract_fields
+from scraper.parse import html_to_markdown, extract_fields, bytes_to_markdown
+
+
+def test_bytes_to_markdown_converts_html_bytes():
+    data = b"<html><body><h1>Hi</h1><p>Doc body.</p></body></html>"
+    md = bytes_to_markdown(data, "https://x.com/page.html")
+    assert "Hi" in md
+    assert "Doc body." in md
 
 
 def test_html_to_markdown_strips_chrome():

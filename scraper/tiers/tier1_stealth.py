@@ -2,7 +2,7 @@ import inspect
 
 from scraper.result import ScrapeResult, BlockedError
 from scraper.detect import is_blocked, is_binary
-from scraper.parse import html_to_markdown
+from scraper.parse import html_to_markdown, bytes_to_markdown
 
 
 class StealthTier:
@@ -11,10 +11,13 @@ class StealthTier:
 
     tier = 1
 
-    def __init__(self, fetch_fn=None):
+    def __init__(self, fetch_fn=None, convert_bytes_fn=None):
         # fetch_fn injectable for tests; real default wired lazily to avoid
         # importing scrapling at module load.
         self._fetch_fn = fetch_fn
+        # convert_bytes_fn injectable so tests can stay offline; defaults to the
+        # markitdown-backed converter.
+        self._convert_bytes_fn = convert_bytes_fn or bytes_to_markdown
 
     def _real_fetch(self, url: str):
         from scrapling.fetchers import StealthyFetcher
@@ -35,7 +38,16 @@ class StealthTier:
         ct = resp.headers.get("content-type", "") if getattr(resp, "headers", None) else ""
 
         if is_binary(ct, url):
-            # let orchestrator handle binaries; signal via meta
+            # convert the raw document bytes to Markdown so tier 1 returns a
+            # usable result instead of forcing escalation.
+            raw = getattr(resp, "body", None)
+            if raw:
+                md = self._convert_bytes_fn(raw, url)
+                return ScrapeResult(url=url, markdown=md, tier=self.tier,
+                                    status=status,
+                                    meta={"binary": True, "content_type": ct})
+            # no bytes available: keep the empty-marker behavior so the
+            # orchestrator escalates rather than crashing.
             return ScrapeResult(url=url, markdown="", tier=self.tier,
                                 status=status, meta={"binary": True, "content_type": ct})
 

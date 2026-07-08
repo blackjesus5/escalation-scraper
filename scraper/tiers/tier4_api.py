@@ -27,7 +27,15 @@ class ApiTier:
     async def fetch(self, url: str) -> ScrapeResult:
         data = (self._scrape_fn or self._real_scrape)(url)
         md = self._get(data, "markdown", "") or ""
-        status = self._get(data, "statusCode", 200)
+        # Firecrawl v4 Document exposes HTTP status under .metadata.statusCode;
+        # older/simple shapes put it top-level. Try top-level, then metadata.
+        status = self._get(data, "statusCode", None)
+        if status is None:
+            metadata = self._get(data, "metadata", None)
+            if metadata is not None:
+                status = self._get(metadata, "statusCode", None)
+        if status is None:
+            status = 200
         if not md.strip():
             raise BlockedError("tier4 returned empty", status=status)
         return ScrapeResult(url=url, markdown=md, tier=self.tier, status=status)
