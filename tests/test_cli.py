@@ -1,5 +1,5 @@
 import json
-from scraper.cli import render_output
+from scraper.cli import render_output, _build_extract_schema, main
 from scraper.result import ScrapeResult
 
 
@@ -7,6 +7,21 @@ def test_render_markdown_default():
     r = ScrapeResult(url="https://x.com", markdown="# hi", tier=1, status=200)
     out = render_output(r, fmt="markdown")
     assert out == "# hi"
+
+
+def test_build_extract_schema_has_requested_fields():
+    Model = _build_extract_schema(["name", "price"])
+    inst = Model(name="Widget", price="$9.99")
+    assert inst.model_dump() == {"name": "Widget", "price": "$9.99"}
+
+
+def test_extract_without_agent_tier_errors(capsys):
+    # agent disabled -> --extract should refuse with exit code 2 (no network call)
+    from scraper.config import Settings
+    s = Settings(_env_file=None, enable_agent=False)
+    rc = main(["https://x.com", "--extract", "name,price"], settings=s)
+    assert rc == 2
+    assert "agent tier" in capsys.readouterr().err.lower()
 
 
 def test_render_json():

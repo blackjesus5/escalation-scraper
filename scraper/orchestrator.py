@@ -60,7 +60,13 @@ def build_orchestrator(settings) -> "Orchestrator":
     if settings.agent_usable:
         # browser-use reads this from the environment at run time.
         os.environ["BROWSER_USE_API_KEY"] = settings.browser_use_api_key
-        tiers.append(AgentTier(api_key=settings.browser_use_api_key))
+        tiers.append(AgentTier(
+            api_key=settings.browser_use_api_key,
+            profile_id=settings.agent_profile_id,
+            proxy_country=settings.agent_proxy_country,
+            workspace_id=settings.agent_workspace_id,
+            cache_script=settings.agent_cache_script,
+        ))
     if settings.api_usable:
         tiers.append(ApiTier(api_key=settings.firecrawl_api_key))
     from scraper.memory import TierMemory

@@ -53,6 +53,12 @@ def test_build_adds_agent_and_api_when_usable():
     tiers = [t.tier for t in orch.tiers]
     assert tiers == [1, 2, 3, 4]
 
+def test_build_adds_keyless_api_tier_without_key():
+    s = Settings(_env_file=None, enable_api=True, firecrawl_api_key=None)
+    orch = build_orchestrator(s)
+    tiers = [t.tier for t in orch.tiers]
+    assert tiers == [1, 2, 4]   # tier 4 present on keyless free tier
+
 
 from scraper.memory import TierMemory
 

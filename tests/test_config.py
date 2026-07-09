@@ -14,3 +14,11 @@ def test_agent_auto_disabled_without_key():
 def test_agent_usable_with_key():
     s = Settings(_env_file=None, enable_agent=True, browser_use_api_key="bu-x")
     assert s.agent_usable is True
+
+def test_api_usable_without_key_uses_keyless_free_tier():
+    s = Settings(_env_file=None, enable_api=True, firecrawl_api_key=None)
+    assert s.api_usable is True   # keyless free tier, no key required
+
+def test_api_disabled_when_not_enabled():
+    s = Settings(_env_file=None, enable_api=False, firecrawl_api_key="fc-x")
+    assert s.api_usable is False

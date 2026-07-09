@@ -13,6 +13,12 @@ class Settings(BaseSettings):
     browser_use_api_key: str | None = None
     firecrawl_api_key: str | None = None
 
+    # Tier 3 (Browser Use Cloud) options — all optional, default off/unset.
+    agent_profile_id: str | None = None    # reuse a logged-in browser profile (login-gated sites)
+    agent_proxy_country: str | None = None  # residential proxy country code, e.g. "us"
+    agent_workspace_id: str | None = None  # required by Browser Use when script caching is on
+    agent_cache_script: bool = False       # replay a cached script on repeat runs (needs workspace_id)
+
     tier_timeout_s: int = 30
 
     @property
@@ -21,4 +27,6 @@ class Settings(BaseSettings):
 
     @property
     def api_usable(self) -> bool:
-        return self.enable_api and bool(self.firecrawl_api_key)
+        # A Firecrawl key is optional: enabling tier 4 without one falls back to
+        # the keyless free tier (rate-limited). A key unlocks proxies and higher limits.
+        return self.enable_api
