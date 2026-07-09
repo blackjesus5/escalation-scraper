@@ -11,26 +11,35 @@ class StealthTier:
 
     tier = 1
 
-    def __init__(self, fetch_fn=None, convert_bytes_fn=None):
+    def __init__(self, fetch_fn=None, convert_bytes_fn=None, proxy_pool=None):
         # fetch_fn injectable for tests; real default wired lazily to avoid
         # importing scrapling at module load.
         self._fetch_fn = fetch_fn
         # convert_bytes_fn injectable so tests can stay offline; defaults to the
         # markitdown-backed converter.
         self._convert_bytes_fn = convert_bytes_fn or bytes_to_markdown
+        # optional round-robin ProxyPool; when set, each fetch draws the next proxy.
+        self._proxy_pool = proxy_pool
 
-    def _real_fetch(self, url: str):
+    def _real_fetch(self, url: str, proxy=None):
         from scrapling.fetchers import StealthyFetcher
         # async_fetch is a classmethod — no instantiation. The sync .fetch() drives
         # Playwright's sync API, which raises inside a running asyncio loop, so use
         # the async variant here. Returns a Response exposing .status, .headers
         # (dict), .html_content, .css(), .get_all_text(). Returns a coroutine that
         # fetch() awaits below.
+        if proxy:
+            return StealthyFetcher.async_fetch(url, proxy=proxy)
         return StealthyFetcher.async_fetch(url)
 
     async def fetch(self, url: str) -> ScrapeResult:
         fetch_fn = self._fetch_fn or self._real_fetch
-        resp = fetch_fn(url)
+        # Only pass proxy when a pool is configured, so existing single-arg fakes
+        # and the no-proxy path keep working unchanged.
+        if self._proxy_pool is not None:
+            resp = fetch_fn(url, proxy=self._proxy_pool.next())
+        else:
+            resp = fetch_fn(url)
         if inspect.isawaitable(resp):
             resp = await resp
         html = getattr(resp, "html_content", "") or ""
