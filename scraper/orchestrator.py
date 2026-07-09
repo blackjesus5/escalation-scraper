@@ -14,6 +14,8 @@ class Orchestrator:
     def _ordered(self, url: str):
         if not self.memory:
             return self.tiers
+        if self.memory.should_reprobe():
+            return self.tiers            # forced cheap-first re-probe -> downgrades memory
         remembered = self.memory.get(url)
         if remembered is None:
             return self.tiers
@@ -70,5 +72,5 @@ def build_orchestrator(settings) -> "Orchestrator":
     if settings.api_usable:
         tiers.append(ApiTier(api_key=settings.firecrawl_api_key))
     from scraper.memory import TierMemory
-    memory = TierMemory(path=".scraper_memory.json")
+    memory = TierMemory(path=".scraper_memory.json", reprobe_rate=settings.reprobe_rate)
     return Orchestrator(tiers, memory=memory)

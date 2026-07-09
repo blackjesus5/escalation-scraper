@@ -21,6 +21,13 @@ class Settings(BaseSettings):
 
     tier_timeout_s: int = 30
 
+    # TierMemory downgrade re-probe: fraction of visits that ignore the remembered
+    # tier and retry from the cheapest, so a site that got easier is rediscovered.
+    reprobe_rate: float = 0.05
+
+    # Round-robin proxy pool for tier 1 (comma-separated). Empty = direct connection.
+    proxies: list[str] = []
+
     @property
     def agent_usable(self) -> bool:
         return self.enable_agent and bool(self.browser_use_api_key)
