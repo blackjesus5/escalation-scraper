@@ -24,11 +24,19 @@ Tier 3 (Browser Use Cloud) extras, all optional:
     SCRAPER_AGENT_WORKSPACE_ID=...             # required if caching scripts
     SCRAPER_AGENT_CACHE_SCRIPT=true            # replay cached script on repeat runs (cost saver)
 
+Ops / crawl options, all optional:
+
+    SCRAPER_REPROBE_RATE=0.05                  # fraction of visits that retry the cheap tier (memory downgrade)
+    SCRAPER_PROXIES=http://p1:8080,http://p2   # round-robin proxy pool for tier 1 (comma-separated)
+
 ## Use
 
     python -m scraper https://example.com
     python -m scraper https://example.com --format json
-    python -m scraper https://shop.com/item --extract "name,price,rating"   # typed JSON
+    python -m scraper https://shop.com/item --extract "name,price,rating"   # typed JSON (paid agent)
+    python -m scraper https://shop.com/item --css "name=.title,price=.price" # typed JSON (free selectors)
+    python -m scraper --crawl urls.txt                                       # bulk crawl -> JSONL
+    cat urls.txt | python -m scraper --crawl -                               # URLs from stdin
 
 ## Tiers
 
@@ -52,19 +60,33 @@ Two ways to get structured data:
 - **CLI `--extract "name,price,..."`** — the agent tier (tier 3) reads the page and
   fills the named fields from natural language, no CSS selectors needed. Returns typed
   JSON. Uses the paid agent tier; requires `SCRAPER_ENABLE_AGENT` + key.
-- **`scraper.parse.extract_fields(html, {"price": ".price", ...})`** — a free library
-  function using Scrapling's adaptive CSS selectors (self-heal across redesigns). Call
-  it on a result's source HTML when you know the selectors and want to avoid paid calls.
+- **CLI `--css "name=.sel,title=#id"`** — free. Runs the ladder, then pulls fields with
+  Scrapling's adaptive CSS selectors (self-heal across redesigns). Works on HTML tiers
+  (1–2); if the page only resolved via tier 3/4 there's no HTML, so use `--extract`.
+- **`scraper.parse.extract_fields(html, {...})`** — the same selector engine as a library
+  function, when you're calling from Python.
 
-## Known limitations (v1)
+## Bulk crawl
 
-- **TierMemory only escalates.** Once a domain is recorded at, say, tier 2, it always
-  starts there — it never re-probes whether cheaper tier 1 would now succeed. A domain
-  that got harder self-corrects upward; one that got easier stays over-tiered. A periodic
-  cheap-tier re-probe is a planned v2 refinement.
-- **No proxy pool / robots.txt / rate limiting yet.** Single-URL fetch only; the bulk
-  ops layer (queue, dedup, proxies, robots policy) is scoped for v2 in the plan.
+    python -m scraper --crawl urls.txt          # one URL per line (# comments ok), JSONL out
+
+The crawler drives the full ladder per URL and adds the ops concerns: honors each
+domain's `robots.txt`, dedups repeat URLs, rate-limits per domain (default 1s), and runs
+up to 4 concurrently. A URL that all tiers fail is skipped, not fatal. Output is one JSON
+object per line (`url`, `tier`, `status`, `markdown`).
+
+## Known limitations
+
+- **Proxy rotation logic is tested; the live proxy path is not.** `ProxyPool` round-robin
+  and its wiring into tier 1 are covered by unit tests, but the actual Scrapling `proxy=`
+  request path hasn't been exercised against real proxies (none available to test with).
+- **`--css` needs HTML.** It works on tiers 1–2 (which carry source HTML). If a page only
+  succeeds at tier 3/4 there's no HTML to select against — use `--extract` instead.
 - **Hardest sites still need paid help.** IP-reputation blocks (DataDome, Cloudflare
   Turnstile) require residential proxies. Tier 3 (Browser Use Cloud) covers most via
   its residential proxies + CAPTCHA solving; tier 4 (Firecrawl) is the last fallback.
   Both are off by default.
+
+Done in v2 (previously listed here): TierMemory now downgrades via `SCRAPER_REPROBE_RATE`;
+`--css` gives free CLI selector extraction; `--crawl` adds the bulk ops layer (queue,
+dedup, robots.txt, per-domain rate limiting, proxy pool).
