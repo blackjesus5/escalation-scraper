@@ -55,4 +55,4 @@ class StealthTier:
             raise BlockedError(f"tier1 blocked (status={status})", status=status)
 
         return ScrapeResult(url=url, markdown=html_to_markdown(html),
-                            tier=self.tier, status=status)
+                            tier=self.tier, status=status, html=html)

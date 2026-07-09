@@ -36,4 +36,4 @@ class BrowserTier:
             raise BlockedError(f"tier2 blocked (status={status})", status=status)
 
         return ScrapeResult(url=url, markdown=html_to_markdown(html),
-                            tier=self.tier, status=status)
+                            tier=self.tier, status=status, html=html)

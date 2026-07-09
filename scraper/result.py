@@ -9,6 +9,7 @@ class ScrapeResult:
     status: int
     json: dict | None = None
     meta: dict = field(default_factory=dict)
+    html: str | None = None
 
     @property
     def ok(self) -> bool:

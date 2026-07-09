@@ -31,3 +31,12 @@ def test_render_json():
     assert data["tier"] == 2
     assert data["url"] == "https://x.com"
     assert data["markdown"] == "# hi"
+
+
+from scraper.cli import _parse_css_selectors
+
+def test_parse_css_selectors():
+    assert _parse_css_selectors("price=.price,title=#name") == {"price": ".price", "title": "#name"}
+
+def test_parse_css_selectors_skips_malformed():
+    assert _parse_css_selectors("price=.price,garbage,x=.y") == {"price": ".price", "x": ".y"}

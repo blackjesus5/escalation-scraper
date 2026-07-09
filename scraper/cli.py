@@ -8,8 +8,23 @@ from pydantic import create_model
 
 from scraper.config import Settings
 from scraper.orchestrator import build_orchestrator
+from scraper.parse import extract_fields
 from scraper.result import ScrapeResult, BlockedError
 from scraper.tiers.tier3_agent import AgentTier
+
+
+def _parse_css_selectors(spec: str) -> dict[str, str]:
+    """'price=.price,title=#name' -> {'price': '.price', 'title': '#name'}.
+    Silently skips entries without exactly one '='."""
+    out = {}
+    for part in spec.split(","):
+        if part.count("=") != 1:
+            continue
+        name, css = part.split("=")
+        name, css = name.strip(), css.strip()
+        if name and css:
+            out[name] = css
+    return out
 
 
 def render_output(r: ScrapeResult, fmt: str) -> str:
@@ -51,6 +66,9 @@ def main(argv=None, settings: Settings | None = None) -> int:
     p.add_argument("--extract", metavar="FIELDS",
                    help="Comma-separated field names to extract as structured JSON "
                         "(uses the paid agent tier; requires SCRAPER_ENABLE_AGENT + key).")
+    p.add_argument("--css", metavar="SPEC",
+                   help="Free CSS extraction: 'name=.sel,title=#id'. Works on HTML "
+                        "tiers (1-2); returns JSON of the matched fields.")
     args = p.parse_args(argv)
 
     if settings is None:
@@ -77,6 +95,15 @@ def main(argv=None, settings: Settings | None = None) -> int:
     except BlockedError as e:
         print(f"All tiers failed: {e} (status={e.status})", file=sys.stderr)
         return 1
+
+    if args.css:
+        if not result.html:
+            print("--css needs page HTML; this URL resolved via a non-HTML tier "
+                  "(agent/API). Use --extract instead.", file=sys.stderr)
+            return 1
+        fields = extract_fields(result.html, _parse_css_selectors(args.css))
+        print(json.dumps(fields, indent=2, ensure_ascii=False))
+        return 0
 
     print(render_output(result, args.format))
     return 0

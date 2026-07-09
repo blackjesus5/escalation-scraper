@@ -36,3 +36,11 @@ async def test_tier1_raises_blocked_on_403():
     with pytest.raises(BlockedError) as e:
         await tier.fetch("https://x.com")
     assert e.value.status == 403
+
+
+@pytest.mark.asyncio
+async def test_tier1_carries_source_html():
+    good = "<html><body>" + "hello " * 200 + "</body></html>"
+    tier = StealthTier(fetch_fn=lambda url: FakeResp(200, good))
+    r = await tier.fetch("https://x.com")
+    assert r.html is not None and "hello" in r.html
