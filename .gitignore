@@ -6,6 +6,7 @@ venv/
 *.egg-info/
 .pytest_cache/
 # Project runtime
+.env
 .scraper_memory.json
 spike/
 # macOS / editors

@@ -21,3 +21,10 @@ async def test_tier4_reads_status_from_metadata():
     tier = ApiTier(scrape_fn=lambda url: {"markdown": "# ok", "metadata": {"statusCode": 201}})
     r = await tier.fetch("https://x.com")
     assert r.status == 201
+
+@pytest.mark.asyncio
+async def test_tier3_empty_result_raises_blocked():
+    from scraper.result import BlockedError
+    tier = AgentTier(run_fn=lambda url, task: "")
+    with pytest.raises(BlockedError):
+        await tier.fetch("https://x.com")

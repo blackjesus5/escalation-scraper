@@ -26,7 +26,7 @@ Create `.env`:
 
 1. Scrapling stealth HTTP — cheapest, browser TLS/HTTP2 fingerprint
 2. Crawlee + Playwright — real browser, runs JS
-3. browser-use agent — logins / multi-step (needs BROWSER_USE_API_KEY, token cost)
+3. Browser Use Cloud agent — logins, CAPTCHAs, residential proxies (needs BROWSER_USE_API_KEY, paid per run, capped at $0.50/run)
 4. Firecrawl API — managed proxies for hardest sites (paid)
 
 ## Documents
