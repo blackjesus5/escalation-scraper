@@ -8,8 +8,23 @@ from pydantic import create_model
 
 from scraper.config import Settings
 from scraper.orchestrator import build_orchestrator
+from scraper.parse import extract_fields
 from scraper.result import ScrapeResult, BlockedError
 from scraper.tiers.tier3_agent import AgentTier
+
+
+def _parse_css_selectors(spec: str) -> dict[str, str]:
+    """'price=.price,title=#name' -> {'price': '.price', 'title': '#name'}.
+    Silently skips entries without exactly one '='."""
+    out = {}
+    for part in spec.split(","):
+        if part.count("=") != 1:
+            continue
+        name, css = part.split("=")
+        name, css = name.strip(), css.strip()
+        if name and css:
+            out[name] = css
+    return out
 
 
 def render_output(r: ScrapeResult, fmt: str) -> str:
@@ -44,17 +59,63 @@ async def _extract(url: str, fields: list[str], settings: Settings) -> ScrapeRes
     return await tier.fetch(url, task=task, schema=schema)
 
 
+def _read_urls(path: str) -> list[str]:
+    """One URL per line; blank lines and #comments skipped. '-' reads stdin."""
+    text = sys.stdin.read() if path == "-" else open(path, encoding="utf-8").read()
+    urls = []
+    for line in text.splitlines():
+        line = line.strip()
+        if line and not line.startswith("#"):
+            urls.append(line)
+    return urls
+
+
+def _run_crawl(path: str, settings: Settings) -> int:
+    from scraper.crawl import Crawler
+
+    urls = _read_urls(path)
+    orch = build_orchestrator(settings)
+    crawler = Crawler(orch)
+
+    async def go():
+        count = 0
+        async for r in crawler.crawl(urls):
+            line = json.dumps(
+                {"url": r.url, "tier": r.tier, "status": r.status, "markdown": r.markdown},
+                ensure_ascii=False,
+            )
+            print(line)
+            count += 1
+        return count
+
+    asyncio.run(go())
+    return 0
+
+
 def main(argv=None, settings: Settings | None = None) -> int:
     p = argparse.ArgumentParser(prog="scraper", description="Escalation-ladder web scraper")
-    p.add_argument("url")
+    p.add_argument("url", nargs="?", help="URL to scrape (omit when using --crawl).")
     p.add_argument("--format", choices=["markdown", "json"], default="markdown")
     p.add_argument("--extract", metavar="FIELDS",
                    help="Comma-separated field names to extract as structured JSON "
                         "(uses the paid agent tier; requires SCRAPER_ENABLE_AGENT + key).")
+    p.add_argument("--css", metavar="SPEC",
+                   help="Free CSS extraction: 'name=.sel,title=#id'. Works on HTML "
+                        "tiers (1-2); returns JSON of the matched fields.")
+    p.add_argument("--crawl", metavar="FILE",
+                   help="Bulk crawl: file of URLs (one per line, # comments ok), or "
+                        "'-' for stdin. Honors robots.txt, dedups, rate-limits. JSONL out.")
     args = p.parse_args(argv)
 
     if settings is None:
         settings = Settings()
+
+    if args.crawl:
+        return _run_crawl(args.crawl, settings)
+
+    if not args.url:
+        print("a URL is required (or use --crawl FILE).", file=sys.stderr)
+        return 2
 
     if args.extract:
         if not settings.agent_usable:
@@ -77,6 +138,15 @@ def main(argv=None, settings: Settings | None = None) -> int:
     except BlockedError as e:
         print(f"All tiers failed: {e} (status={e.status})", file=sys.stderr)
         return 1
+
+    if args.css:
+        if not result.html:
+            print("--css needs page HTML; this URL resolved via a non-HTML tier "
+                  "(agent/API). Use --extract instead.", file=sys.stderr)
+            return 1
+        fields = extract_fields(result.html, _parse_css_selectors(args.css))
+        print(json.dumps(fields, indent=2, ensure_ascii=False))
+        return 0
 
     print(render_output(result, args.format))
     return 0

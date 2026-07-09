@@ -90,3 +90,24 @@ async def test_memory_records_winning_tier():
     orch = Orchestrator([RecordingTier(1, ok=False), RecordingTier(2, ok=True)], memory=mem)
     await orch.scrape("https://b.com/x")
     assert mem.get("https://b.com/anything") == 2
+
+
+@pytest.mark.asyncio
+async def test_reprobe_ignores_memory_and_starts_cheap():
+    mem = TierMemory(reprobe_rate=1.0, rng=lambda: 0.0)  # always reprobe
+    mem.record("https://a.com/x", 2)
+    t1, t2 = RecordingTier(1), RecordingTier(2)
+    orch = Orchestrator([t1, t2], memory=mem)
+    r = await orch.scrape("https://a.com/y")
+    assert r.tier == 1
+    assert t1.called is True
+
+@pytest.mark.asyncio
+async def test_no_reprobe_uses_memory():
+    mem = TierMemory(reprobe_rate=0.0)
+    mem.record("https://a.com/x", 2)
+    t1, t2 = RecordingTier(1), RecordingTier(2)
+    orch = Orchestrator([t1, t2], memory=mem)
+    r = await orch.scrape("https://a.com/y")
+    assert r.tier == 2
+    assert t1.called is False
