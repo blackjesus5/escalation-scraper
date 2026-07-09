@@ -43,3 +43,14 @@ class RobotsPolicy:
         if rp is None:
             return True
         return rp.can_fetch(self._ua, url)
+
+    def crawl_delay(self, url: str) -> float | None:
+        """The domain's robots.txt Crawl-delay for our user agent, in seconds,
+        or None if unset/unknown. Only meaningful after allowed() has fetched
+        robots for this domain (the Crawler calls allowed() first)."""
+        domain = urlparse(url).netloc.lower()
+        rp = self._cache.get(domain)
+        if rp is None:
+            return None
+        delay = rp.crawl_delay(self._ua)
+        return float(delay) if delay is not None else None

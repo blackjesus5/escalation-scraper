@@ -1,15 +1,21 @@
 from scraper.result import ScrapeResult, BlockedError
+from scraper.ops.retry import with_retry
 
 
 class Orchestrator:
     """Runs a URL down an ordered list of tiers. Returns the first ScrapeResult
     that is ok; escalates on BlockedError or empty result. Raises BlockedError
     only if every tier fails. If a TierMemory is supplied, starts each URL at the
-    tier that last succeeded for its domain and records the new winner."""
+    tier that last succeeded for its domain and records the new winner.
 
-    def __init__(self, tiers, memory=None):
+    Each tier's fetch is retried on transient network errors (timeouts, dropped
+    connections) with exponential backoff before the tier is considered failed."""
+
+    def __init__(self, tiers, memory=None, retry_attempts=1, sleep=None):
         self.tiers = tiers
         self.memory = memory
+        self._retry_attempts = retry_attempts
+        self._sleep = sleep
 
     def _ordered(self, url: str):
         if not self.memory:
@@ -30,7 +36,11 @@ class Orchestrator:
         for tier in self._ordered(url):
             attempts.append(tier.tier)
             try:
-                result = await tier.fetch(url)
+                result = await with_retry(
+                    lambda t=tier: t.fetch(url),
+                    attempts=self._retry_attempts,
+                    sleep=self._sleep,
+                )
             except BlockedError as e:
                 last_error = e
                 continue
@@ -75,4 +85,4 @@ def build_orchestrator(settings) -> "Orchestrator":
         tiers.append(ApiTier(api_key=settings.firecrawl_api_key))
     from scraper.memory import TierMemory
     memory = TierMemory(path=".scraper_memory.json", reprobe_rate=settings.reprobe_rate)
-    return Orchestrator(tiers, memory=memory)
+    return Orchestrator(tiers, memory=memory, retry_attempts=settings.retry_attempts)

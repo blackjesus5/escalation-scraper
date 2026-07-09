@@ -22,3 +22,10 @@ def test_api_usable_without_key_uses_keyless_free_tier():
 def test_api_disabled_when_not_enabled():
     s = Settings(_env_file=None, enable_api=False, firecrawl_api_key="fc-x")
     assert s.api_usable is False
+
+
+def test_proxies_parse_comma_separated(monkeypatch):
+    monkeypatch.setenv("SCRAPER_PROXIES", "http://a:1, http://b:2")
+    from scraper.config import Settings
+    s = Settings(_env_file=None)
+    assert s.proxies == ["http://a:1", "http://b:2"]

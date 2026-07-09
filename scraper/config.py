@@ -1,4 +1,7 @@
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from typing import Annotated
+
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -26,7 +29,23 @@ class Settings(BaseSettings):
     reprobe_rate: float = 0.05
 
     # Round-robin proxy pool for tier 1 (comma-separated). Empty = direct connection.
-    proxies: list[str] = []
+    # NoDecode: take the raw env string so our validator can split on commas
+    # (otherwise pydantic-settings tries to JSON-parse it and fails).
+    proxies: Annotated[list[str], NoDecode] = []
+
+    # Bulk-crawl ops knobs (overridable per run via CLI flags).
+    crawl_concurrency: int = 4        # how many URLs fetched at once
+    crawl_rate_s: float = 1.0         # min seconds between requests to one domain
+    respect_crawl_delay: bool = True  # honor robots.txt Crawl-delay when it's larger
+    retry_attempts: int = 3           # tries per tier on transient network errors (1 = no retry)
+
+    @field_validator("proxies", mode="before")
+    @classmethod
+    def _split_proxies(cls, v):
+        # Accept a friendly comma-separated string from the env, not just JSON.
+        if isinstance(v, str):
+            return [p.strip() for p in v.split(",") if p.strip()]
+        return v
 
     @property
     def agent_usable(self) -> bool:

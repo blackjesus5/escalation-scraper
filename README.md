@@ -2,6 +2,10 @@
 
 One scraper, four tiers. Tries the cheapest fetch first, escalates only when blocked.
 
+## Architecture
+
+For a visual, animated overview of what is built now and how the pieces work together, open [`docs/V04-ARCHITECTURE-fable-5.html`](docs/V04-ARCHITECTURE-fable-5.html) in a browser.
+
 ## Install
 
     pip install -e ".[browser,dev]"        # free tiers (1 + 2)
@@ -28,6 +32,18 @@ Ops / crawl options, all optional:
 
     SCRAPER_REPROBE_RATE=0.05                  # fraction of visits that retry the cheap tier (memory downgrade)
     SCRAPER_PROXIES=http://p1:8080,http://p2   # round-robin proxy pool for tier 1 (comma-separated)
+    SCRAPER_CRAWL_CONCURRENCY=4                # URLs fetched at once during --crawl
+    SCRAPER_CRAWL_RATE_S=1.0                   # min seconds between requests to one domain
+    SCRAPER_RESPECT_CRAWL_DELAY=true           # honor robots.txt Crawl-delay when larger than the rate
+    SCRAPER_RETRY_ATTEMPTS=3                   # tries per tier on transient network errors (1 = no retry)
+
+### Free proxies
+
+Public free proxy lists are unreliable and insecure — don't hardcode them. For a
+dependable free pool, sign up for **Webshare** (free tier: 10 rotating proxies) and paste
+them into `SCRAPER_PROXIES` as `http://user:pass@host:port` (comma-separated). Tier 1's
+proxy path is verified to route through whatever you configure. Note tier 3 (Browser Use
+Cloud) already brings its own residential proxies, so proxies here matter most for tiers 1–2.
 
 ## Use
 
@@ -37,6 +53,9 @@ Ops / crawl options, all optional:
     python -m scraper https://shop.com/item --css "name=.title,price=.price" # typed JSON (free selectors)
     python -m scraper --crawl urls.txt                                       # bulk crawl -> JSONL
     cat urls.txt | python -m scraper --crawl -                               # URLs from stdin
+    python -m scraper --crawl urls.txt --out results/ --resume               # write files, resumable
+    python -m scraper --crawl urls.txt --css "name=.title,price=.price"      # bulk + structured fields
+    python -m scraper --crawl urls.txt --concurrency 8 --rate 0.5            # tune speed
 
 ## Tiers
 
@@ -71,15 +90,23 @@ Two ways to get structured data:
     python -m scraper --crawl urls.txt          # one URL per line (# comments ok), JSONL out
 
 The crawler drives the full ladder per URL and adds the ops concerns: honors each
-domain's `robots.txt`, dedups repeat URLs, rate-limits per domain (default 1s), and runs
-up to 4 concurrently. A URL that all tiers fail is skipped, not fatal. Output is one JSON
-object per line (`url`, `tier`, `status`, `markdown`).
+domain's `robots.txt` (including `Crawl-delay`), dedups repeat URLs, rate-limits per domain
+(default 1s), retries transient network errors, and runs up to 4 concurrently. A URL that
+all tiers fail is skipped, not fatal. Default output is one JSON object per line (`url`,
+`tier`, `status`, `markdown`).
+
+Flags:
+
+- `--out DIR` — write one `.md` per URL plus a combined `results.jsonl` into `DIR`
+  (progress prints to stderr) instead of streaming JSONL to stdout.
+- `--resume` — checkpoint every completed URL and skip it on a rerun, so an interrupted
+  crawl of thousands of URLs continues where it stopped (failed URLs are retried).
+- `--css "name=.sel,..."` — attach free selector-extracted fields to each record.
+- `--concurrency N` / `--rate SECONDS` — override the parallelism and per-domain gap.
+- `--no-robots` — skip robots.txt fetching/enforcement.
 
 ## Known limitations
 
-- **Proxy rotation logic is tested; the live proxy path is not.** `ProxyPool` round-robin
-  and its wiring into tier 1 are covered by unit tests, but the actual Scrapling `proxy=`
-  request path hasn't been exercised against real proxies (none available to test with).
 - **`--css` needs HTML.** It works on tiers 1–2 (which carry source HTML). If a page only
   succeeds at tier 3/4 there's no HTML to select against — use `--extract` instead.
 - **Hardest sites still need paid help.** IP-reputation blocks (DataDome, Cloudflare
@@ -87,6 +114,13 @@ object per line (`url`, `tier`, `status`, `markdown`).
   its residential proxies + CAPTCHA solving; tier 4 (Firecrawl) is the last fallback.
   Both are off by default.
 
-Done in v2 (previously listed here): TierMemory now downgrades via `SCRAPER_REPROBE_RATE`;
-`--css` gives free CLI selector extraction; `--crawl` adds the bulk ops layer (queue,
-dedup, robots.txt, per-domain rate limiting, proxy pool).
+Done in v2.1 (previously listed as backlog): the tier-1 proxy path is verified to route
+through configured proxies (`SCRAPER_PROXIES`, comma-separated); `--out` writes per-URL
+Markdown files plus `results.jsonl`; `--resume` checkpoints and resumes interrupted crawls;
+transient network errors are retried with exponential backoff (`SCRAPER_RETRY_ATTEMPTS`);
+robots.txt `Crawl-delay` is honored; `--crawl` accepts `--css` for bulk structured output;
+and `--concurrency`/`--rate` expose the speed knobs.
+
+Done in v2: TierMemory downgrades via `SCRAPER_REPROBE_RATE`; `--css` gives free CLI
+selector extraction; `--crawl` adds the bulk ops layer (queue, dedup, robots.txt,
+per-domain rate limiting, proxy pool).

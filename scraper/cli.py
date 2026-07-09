@@ -1,8 +1,11 @@
 import argparse
 import asyncio
+import hashlib
 import json
 import os
+import re
 import sys
+from pathlib import Path
 
 from pydantic import create_model
 
@@ -11,6 +14,14 @@ from scraper.orchestrator import build_orchestrator
 from scraper.parse import extract_fields
 from scraper.result import ScrapeResult, BlockedError
 from scraper.tiers.tier3_agent import AgentTier
+
+
+def _safe_filename(url: str) -> str:
+    """A filesystem-safe, collision-resistant stem for a URL: readable slug of
+    host+path plus a short hash so different URLs never share a file."""
+    slug = re.sub(r"[^a-zA-Z0-9]+", "_", url.split("://", 1)[-1]).strip("_")[:80]
+    digest = hashlib.sha1(url.encode("utf-8")).hexdigest()[:8]
+    return f"{slug}_{digest}" if slug else digest
 
 
 def _parse_css_selectors(spec: str) -> dict[str, str]:
@@ -70,25 +81,58 @@ def _read_urls(path: str) -> list[str]:
     return urls
 
 
-def _run_crawl(path: str, settings: Settings) -> int:
+def _crawl_record(r: ScrapeResult, css: dict[str, str] | None) -> dict:
+    """The JSON summary for one crawled URL, with optional free CSS fields."""
+    rec = {"url": r.url, "tier": r.tier, "status": r.status, "markdown": r.markdown}
+    if css:
+        rec["fields"] = extract_fields(r.html, css) if r.html else None
+    return rec
+
+def _run_crawl(path: str, settings: Settings, args) -> int:
     from scraper.crawl import Crawler
 
     urls = _read_urls(path)
     orch = build_orchestrator(settings)
-    crawler = Crawler(orch)
+    css = _parse_css_selectors(args.css) if args.css else None
+
+    out_dir = Path(args.out) if args.out else None
+    if out_dir:
+        out_dir.mkdir(parents=True, exist_ok=True)
+    # Resume writes the checkpoint next to the output (or cwd) so reruns skip done URLs.
+    checkpoint = str((out_dir or Path(".")) / ".crawl_checkpoint") if args.resume else None
+
+    crawler = Crawler(
+        orch,
+        respect_robots=not args.no_robots,
+        concurrency=args.concurrency or settings.crawl_concurrency,
+        min_interval_s=args.rate if args.rate is not None else settings.crawl_rate_s,
+        respect_crawl_delay=settings.respect_crawl_delay,
+        checkpoint_path=checkpoint,
+    )
 
     async def go():
         count = 0
-        async for r in crawler.crawl(urls):
-            line = json.dumps(
-                {"url": r.url, "tier": r.tier, "status": r.status, "markdown": r.markdown},
-                ensure_ascii=False,
-            )
-            print(line)
-            count += 1
+        jsonl = (out_dir / "results.jsonl").open("a", encoding="utf-8") if out_dir else None
+        try:
+            async for r in crawler.crawl(urls):
+                rec = _crawl_record(r, css)
+                line = json.dumps(rec, ensure_ascii=False)
+                if out_dir:
+                    (out_dir / f"{_safe_filename(r.url)}.md").write_text(
+                        r.markdown, encoding="utf-8")
+                    jsonl.write(line + "\n")
+                    print(f"[{count + 1}] tier {r.tier}  {r.url}", file=sys.stderr)
+                else:
+                    print(line)
+                count += 1
+        finally:
+            if jsonl:
+                jsonl.close()
         return count
 
-    asyncio.run(go())
+    n = asyncio.run(go())
+    if out_dir:
+        print(f"Wrote {n} pages to {out_dir}/ (results.jsonl + one .md each)", file=sys.stderr)
     return 0
 
 
@@ -105,13 +149,24 @@ def main(argv=None, settings: Settings | None = None) -> int:
     p.add_argument("--crawl", metavar="FILE",
                    help="Bulk crawl: file of URLs (one per line, # comments ok), or "
                         "'-' for stdin. Honors robots.txt, dedups, rate-limits. JSONL out.")
+    p.add_argument("--out", metavar="DIR",
+                   help="With --crawl: write one .md per URL plus results.jsonl into "
+                        "DIR, instead of streaming JSONL to stdout.")
+    p.add_argument("--resume", action="store_true",
+                   help="With --crawl: checkpoint completed URLs and skip them on rerun.")
+    p.add_argument("--no-robots", action="store_true",
+                   help="With --crawl: do not fetch or honor robots.txt.")
+    p.add_argument("--concurrency", type=int, metavar="N",
+                   help="With --crawl: max URLs fetched at once (default from config).")
+    p.add_argument("--rate", type=float, metavar="SECONDS",
+                   help="With --crawl: min seconds between requests to one domain.")
     args = p.parse_args(argv)
 
     if settings is None:
         settings = Settings()
 
     if args.crawl:
-        return _run_crawl(args.crawl, settings)
+        return _run_crawl(args.crawl, settings, args)
 
     if not args.url:
         print("a URL is required (or use --crawl FILE).", file=sys.stderr)

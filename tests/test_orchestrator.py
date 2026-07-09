@@ -111,3 +111,26 @@ async def test_no_reprobe_uses_memory():
     r = await orch.scrape("https://a.com/y")
     assert r.tier == 2
     assert t1.called is False
+
+
+class FlakyThenOkTier:
+    """Raises a transient network error N times, then succeeds."""
+    def __init__(self, tier, fails):
+        self.tier = tier
+        self._fails = fails
+        self.calls = 0
+    async def fetch(self, url):
+        self.calls += 1
+        if self.calls <= self._fails:
+            raise ConnectionError("transient")
+        return ScrapeResult(url=url, markdown="# ok", tier=self.tier, status=200)
+
+@pytest.mark.asyncio
+async def test_retries_transient_error_on_same_tier():
+    tier = FlakyThenOkTier(1, fails=2)
+    async def noop_sleep(s):
+        pass
+    orch = Orchestrator([tier], retry_attempts=3, sleep=noop_sleep)
+    r = await orch.scrape("https://x.com")
+    assert r.tier == 1
+    assert tier.calls == 3  # two failures retried, third succeeded — never escalated

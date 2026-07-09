@@ -48,3 +48,49 @@ def test_read_urls_from_lines(tmp_path):
     f = tmp_path / "urls.txt"
     f.write_text("https://a.com\n\nhttps://b.com\n# comment\n")
     assert _read_urls(str(f)) == ["https://a.com", "https://b.com"]
+
+
+from scraper.cli import _safe_filename, _crawl_record
+
+def test_safe_filename_unique_and_safe():
+    a = _safe_filename("https://x.com/a?q=1")
+    b = _safe_filename("https://x.com/b")
+    assert a != b
+    assert "/" not in a and "?" not in a
+    # deterministic
+    assert a == _safe_filename("https://x.com/a?q=1")
+
+def test_crawl_record_without_css():
+    r = ScrapeResult(url="https://x.com", markdown="# hi", tier=1, status=200)
+    assert _crawl_record(r, None) == {
+        "url": "https://x.com", "tier": 1, "status": 200, "markdown": "# hi"}
+
+def test_crawl_record_with_css_extracts_fields():
+    html = '<div class="price">$9.99</div>'
+    r = ScrapeResult(url="https://x.com", markdown="x", tier=1, status=200, html=html)
+    rec = _crawl_record(r, {"price": ".price"})
+    assert rec["fields"] == {"price": "$9.99"}
+
+def test_crawl_writes_files(tmp_path, monkeypatch):
+    # stub the Crawler so no network runs; verify --out writes md + jsonl
+    import scraper.cli as cli
+    from scraper.config import Settings
+
+    async def fake_crawl(self, urls):
+        for u in urls:
+            yield ScrapeResult(url=u, markdown=f"# {u}", tier=1, status=200)
+
+    monkeypatch.setattr("scraper.crawl.Crawler.crawl", fake_crawl)
+    monkeypatch.setattr(cli, "build_orchestrator", lambda s: object())
+
+    urls_file = tmp_path / "urls.txt"
+    urls_file.write_text("https://x.com/a\nhttps://x.com/b\n")
+    out_dir = tmp_path / "out"
+
+    s = Settings(_env_file=None)
+    rc = cli.main(["--crawl", str(urls_file), "--out", str(out_dir)], settings=s)
+    assert rc == 0
+    jsonl = (out_dir / "results.jsonl").read_text().strip().splitlines()
+    assert len(jsonl) == 2
+    mds = list(out_dir.glob("*.md"))
+    assert len(mds) == 2
