@@ -4,6 +4,10 @@ DEFAULT_TASK = "Open the page, dismiss cookie/login walls if trivial, and return
 
 # Hard spend ceiling per cloud run; tier 3 must never silently burn credits.
 MAX_COST_USD = 0.50
+# Pin the model: the server's default can be a newer id than the installed SDK's
+# validation enum accepts, which crashes on session create. bu-mini is Browser
+# Use's cheapest optimized model — keeps runs fast and within the cost cap.
+AGENT_MODEL = "bu-mini"
 
 
 class AgentTier:
@@ -23,7 +27,8 @@ class AgentTier:
         from browser_use_sdk.v3 import AsyncBrowserUse
 
         client = AsyncBrowserUse()
-        result = await client.run(f"{task}\nURL: {url}", max_cost_usd=MAX_COST_USD)
+        result = await client.run(f"{task}\nURL: {url}", model=AGENT_MODEL,
+                                  max_cost_usd=MAX_COST_USD)
         return str(result.output or "")
 
     async def fetch(self, url: str, task: str = DEFAULT_TASK) -> ScrapeResult:
