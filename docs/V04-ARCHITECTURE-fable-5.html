@@ -772,6 +772,33 @@
   .bk-readout p { margin: 5px 0 0; }
 
   @media (max-width: 640px) { .bk-node { flex-basis: 100%; max-width: none; } .mode-btn { padding: 6px 13px; } }
+
+  /* ---------- narrated walkthrough ---------- */
+  .narrate {
+    display: flex; gap: 16px; align-items: flex-start;
+    padding: 15px 22px; border-top: 1px solid var(--line);
+    background: color-mix(in srgb, var(--green-soft) 34%, var(--paper));
+  }
+  .nr-dots { display: flex; gap: 7px; padding-top: 5px; flex: none; }
+  .nr-dot {
+    width: 9px; height: 9px; padding: 0; border-radius: 50%;
+    border: 1px solid var(--line-strong); background: var(--paper-strong);
+    cursor: pointer; transition: transform 180ms ease, background 180ms ease, border-color 180ms ease;
+  }
+  .nr-dot.on { background: var(--green); border-color: var(--green); transform: scale(1.25); }
+  .nr-dot:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  .nr-body { min-height: 44px; }
+  .nr-step { font-family: var(--mono); font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--green); }
+  .nr-title { margin-left: 10px; font-size: 14px; font-weight: 750; color: var(--ink); }
+  .nr-text { margin: 5px 0 0; color: var(--ink-soft); font-size: 13px; line-height: 1.5; }
+  .walk-token { fill: var(--green); stroke: var(--paper-strong); stroke-width: 3; opacity: 0; transition: opacity 300ms ease; }
+  .walk-halo { fill: var(--green); opacity: 0; }
+  .node.stop-active > rect,
+  .node.stop-active > path.shape,
+  .node.stop-active > ellipse {
+    fill: var(--green-soft); stroke: var(--green); stroke-width: 2.6;
+  }
+  .tier-node.stop-active > rect { fill: var(--green-soft); stroke: var(--green); stroke-width: 2.6; }
 </style>
 </head>
 <body>
@@ -980,7 +1007,7 @@
   </figure>
 
   <!-- FIGURE 2 -->
-  <figure class="figure-card" id="ladder" data-animated>
+  <figure class="figure-card" id="ladder" data-narrated>
     <div class="figure-head">
       <div>
         <div class="figure-kicker">Figure 02 · core runtime</div>
@@ -1026,7 +1053,7 @@
         <text class="svg-edge" x="240" y="245">unknown or re-probe → configured order</text>
         <text class="svg-edge" x="644" y="228">remembered tier first</text>
 
-        <g class="node" role="button" tabindex="0" data-card="card-ladder" aria-label="Incoming URL">
+        <g class="node" role="button" tabindex="0" data-card="card-ladder" aria-label="Incoming URL" data-stop="1" data-stitle="A URL arrives" data-stext="One scrape request enters the orchestrator. Everything below decides how little machinery it can get away with.">
           <rect x="30" y="73" width="130" height="62" rx="10"/>
           <circle class="num" cx="48" cy="91" r="10"/>
           <text class="svg-number" x="48" y="95" text-anchor="middle">1</text>
@@ -1034,7 +1061,7 @@
           <text class="svg-sub" x="95" y="117" text-anchor="middle">single scrape request</text>
         </g>
 
-        <g class="node" role="button" tabindex="0" data-card="card-memory" aria-label="Tier memory lookup">
+        <g class="node" role="button" tabindex="0" data-card="card-memory" aria-label="Tier memory lookup" data-stop="2" data-stitle="Check the memory" data-stext="Has this domain been solved before? TierMemory looks up the tier that last worked for it.">
           <rect x="230" y="73" width="160" height="62" rx="10"/>
           <circle class="num" cx="248" cy="91" r="10"/>
           <text class="svg-number" x="248" y="95" text-anchor="middle">2</text>
@@ -1042,7 +1069,7 @@
           <text class="svg-sub" x="310" y="117" text-anchor="middle">domain → last winner</text>
         </g>
 
-        <g class="node" role="button" tabindex="0" data-card="card-memory" aria-label="Reprobe decision">
+        <g class="node" role="button" tabindex="0" data-card="card-memory" aria-label="Reprobe decision" data-stop="3" data-stitle="Re-probe roll" data-stext="5% of the time it ignores memory and retests cheap-first — so a site that became easier can quietly downgrade.">
           <path class="shape" d="M548 56 L628 104 L548 152 L468 104 Z"/>
           <text class="svg-title" x="548" y="100" text-anchor="middle">re-probe?</text>
           <text class="svg-sub" x="548" y="119" text-anchor="middle">random &lt; 0.05</text>
@@ -1072,7 +1099,7 @@
         <text class="svg-edge" x="550" y="351" text-anchor="middle">blocked / empty</text>
         <text class="svg-edge" x="750" y="351" text-anchor="middle">blocked / empty</text>
 
-        <g class="node tier-node t1" data-tier="1" role="button" tabindex="0" data-card="card-tier1" aria-label="Tier 1 Scrapling stealth">
+        <g class="node tier-node t1" data-tier="1" role="button" tabindex="0" data-card="card-tier1" aria-label="Tier 1 Scrapling stealth" data-stop="4" data-stitle="Tier 1 - stealth HTTP" data-stext="Cheapest first: a browser-grade TLS fingerprint, no real browser. Blocked or empty? Escalate. Here it was blocked.">
           <rect x="170" y="330" width="160" height="64" rx="10"/>
           <circle class="num" cx="189" cy="349" r="11"/>
           <text class="svg-number" x="189" y="353" text-anchor="middle">T1</text>
@@ -1080,7 +1107,7 @@
           <text class="svg-sub" x="250" y="376" text-anchor="middle">Scrapling · local · default</text>
         </g>
 
-        <g class="node tier-node t2" data-tier="2" role="button" tabindex="0" data-card="card-tier2" aria-label="Tier 2 Playwright browser">
+        <g class="node tier-node t2" data-tier="2" role="button" tabindex="0" data-card="card-tier2" aria-label="Tier 2 Playwright browser" data-stop="5" data-stitle="Tier 2 - real browser" data-stext="Tier 1 could not get it, so Playwright renders the page with JavaScript. This time it returns real content.">
           <rect x="370" y="330" width="160" height="64" rx="10"/>
           <circle class="num" cx="389" cy="349" r="11"/>
           <text class="svg-number" x="389" y="353" text-anchor="middle">T2</text>
@@ -1104,7 +1131,7 @@
           <text class="svg-sub" x="850" y="376" text-anchor="middle">Firecrawl · opt-in</text>
         </g>
 
-        <g class="node success" role="button" tabindex="0" data-card="card-result" aria-label="Successful scrape result">
+        <g class="node success" role="button" tabindex="0" data-card="card-result" aria-label="Successful scrape result" data-stop="6" data-stitle="First success wins" data-stext="Non-empty Markdown ends the loop immediately - the paid tiers 3 and 4 never even run.">
           <rect x="968" y="330" width="122" height="64" rx="10"/>
           <text class="svg-title" x="1029" y="356" text-anchor="middle">Return</text>
           <text class="svg-sub" x="1029" y="376" text-anchor="middle">first result.ok</text>
@@ -1122,29 +1149,14 @@
         <path class="edge" d="M530 590 H295 V136" marker-end="url(#f2-arrow)"/>
         <text class="svg-edge" x="805" y="578">record domain → winning tier</text>
 
-        <g class="node success" role="button" tabindex="0" data-card="card-memory" aria-label="Persist domain memory to JSON">
+        <g class="node success" role="button" tabindex="0" data-card="card-memory" aria-label="Persist domain memory to JSON" data-stop="7" data-stitle="Learn for next time" data-stext="Record domain -> tier 2 to .scraper_memory.json, so the next visit starts here and skips tier 1 entirely.">
           <path d="M530 560 A72 14 0 0 1 674 560 L674 620 A72 14 0 0 1 530 620 Z" fill="var(--green-soft)" stroke="var(--green)" stroke-width="1.4"/>
           <ellipse cx="602" cy="560" rx="72" ry="14" fill="var(--green-soft)" stroke="var(--green)" stroke-width="1.4"/>
           <text class="svg-title" x="602" y="587" text-anchor="middle">.scraper_memory.json</text>
           <text class="svg-sub" x="602" y="606" text-anchor="middle">small domain → tier map</text>
         </g>
 
-        <g class="motion-layer" aria-hidden="true">
-          <circle class="token" r="7">
-            <animateMotion begin="indefinite" dur="7s" repeatCount="indefinite">
-              <mpath href="#f2-attempts"/>
-            </animateMotion>
-          </circle>
-          <circle class="token amber" r="6">
-            <animateMotion begin="indefinite" dur="9s" repeatCount="indefinite">
-              <mpath href="#f2-memory-loop"/>
-            </animateMotion>
-          </circle>
-          <circle class="pulse" cx="250" cy="362" r="15" opacity="0">
-            <animate begin="indefinite" attributeName="r" values="12;28" dur="2s" repeatCount="indefinite"/>
-            <animate begin="indefinite" attributeName="opacity" values=".8;0" dur="2s" repeatCount="indefinite"/>
-          </circle>
-        </g>
+        <g class="walk-layer" aria-hidden="true"></g>
       </svg>
     </div>
     <figcaption><strong>Fig. 2 — The ladder is adaptive, not blindly sequential.</strong> On a new domain, the configured tier order is cheap-first. On a known domain, the last winner moves to the front. A 5% default re-probe ignores memory and tests from tier 1 so a site that became easier can downgrade its record.
@@ -1349,7 +1361,7 @@
   </figure>
 
   <!-- FIGURE 4 -->
-  <figure class="figure-card" id="bulk" data-animated>
+  <figure class="figure-card" id="bulk" data-narrated>
     <div class="figure-head">
       <div>
         <div class="figure-kicker">Figure 04 · bulk ops envelope</div>
@@ -1397,7 +1409,7 @@
         <text class="svg-edge" x="627" y="264" text-anchor="middle">slot</text>
         <text class="svg-edge" x="782" y="264" text-anchor="middle">domain ready</text>
 
-        <g class="node" role="button" tabindex="0" data-card="card-crawl" aria-label="URL list or standard input">
+        <g class="node" role="button" tabindex="0" data-card="card-crawl" aria-label="URL list or standard input" data-stop="1" data-stitle="URLs arrive" data-stext="A file or stdin of URLs. The crawler makes one async task per line - no persistent queue.">
           <path d="M28 226 L118 226 L132 240 L132 324 L28 324 Z" fill="var(--paper-strong)" stroke="var(--line-strong)" stroke-width="1.4"/>
           <path d="M118 226 L118 240 L132 240" fill="none" stroke="var(--line-strong)" stroke-width="1.4"/>
           <circle class="num" cx="47" cy="246" r="10"/>
@@ -1407,7 +1419,7 @@
           <text class="svg-micro" x="80" y="311" text-anchor="middle">all tasks created</text>
         </g>
 
-        <g class="node" role="button" tabindex="0" data-card="card-crawl" aria-label="Exact string deduplication">
+        <g class="node" role="button" tabindex="0" data-card="card-crawl" aria-label="Exact string deduplication" data-stop="2" data-stitle="Dedup" data-stext="A URL already seen in this run is dropped. The _seen set keeps the crawl from repeating work.">
           <rect x="180" y="235" width="120" height="80" rx="10"/>
           <circle class="num" cx="199" cy="254" r="10"/>
           <text class="svg-number" x="199" y="258" text-anchor="middle">2</text>
@@ -1415,7 +1427,7 @@
           <text class="svg-sub" x="240" y="295" text-anchor="middle">exact URL dedup</text>
         </g>
 
-        <g class="node" role="button" tabindex="0" data-card="card-robots" aria-label="Robots text policy">
+        <g class="node" role="button" tabindex="0" data-card="card-robots" aria-label="Robots text policy" data-stop="3" data-stitle="robots.txt policy" data-stext="Fetch and cache the domain's robots.txt. Disallowed paths are skipped before they cost a slot.">
           <rect x="335" y="235" width="120" height="80" rx="10"/>
           <circle class="num" cx="354" cy="254" r="10"/>
           <text class="svg-number" x="354" y="258" text-anchor="middle">3</text>
@@ -1423,7 +1435,7 @@
           <text class="svg-sub" x="395" y="295" text-anchor="middle">cached per domain</text>
         </g>
 
-        <g class="node" role="button" tabindex="0" data-card="card-concurrency" aria-label="Concurrency semaphore">
+        <g class="node" role="button" tabindex="0" data-card="card-concurrency" aria-label="Concurrency semaphore" data-stop="4" data-stitle="Concurrency gate" data-stext="Wait for one of N slots (4 by default). This bounds how many pages are in flight at once.">
           <rect x="490" y="235" width="120" height="80" rx="10"/>
           <circle class="num" cx="509" cy="254" r="10"/>
           <text class="svg-number" x="509" y="258" text-anchor="middle">4</text>
@@ -1431,7 +1443,7 @@
           <text class="svg-sub" x="550" y="295" text-anchor="middle">4 active by default</text>
         </g>
 
-        <g class="node" role="button" tabindex="0" data-card="card-rate" aria-label="Per domain rate limiter">
+        <g class="node" role="button" tabindex="0" data-card="card-rate" aria-label="Per domain rate limiter" data-stop="5" data-stitle="Per-domain pace" data-stext="Wait out this domain's minimum interval - and any longer robots Crawl-delay - so one site is never hammered.">
           <rect x="645" y="235" width="120" height="80" rx="10"/>
           <circle class="num" cx="664" cy="254" r="10"/>
           <text class="svg-number" x="664" y="258" text-anchor="middle">5</text>
@@ -1439,7 +1451,7 @@
           <text class="svg-sub" x="705" y="295" text-anchor="middle">1s / domain default</text>
         </g>
 
-        <g class="node" role="button" tabindex="0" data-card="card-ladder" aria-label="Escalation ladder per URL">
+        <g class="node" role="button" tabindex="0" data-card="card-ladder" aria-label="Escalation ladder per URL" data-stop="6" data-stitle="Run the ladder" data-stext="Only now does the full escalation ladder run for this one URL, exactly as a single scrape would.">
           <rect x="800" y="235" width="120" height="80" rx="10"/>
           <circle class="num" cx="819" cy="254" r="10"/>
           <text class="svg-number" x="819" y="258" text-anchor="middle">6</text>
@@ -1447,7 +1459,7 @@
           <text class="svg-sub" x="860" y="295" text-anchor="middle">full ladder / URL</text>
         </g>
 
-        <g class="node success" role="button" tabindex="0" data-card="card-crawl" aria-label="JSON lines output">
+        <g class="node success" role="button" tabindex="0" data-card="card-crawl" aria-label="JSON lines output" data-stop="7" data-stitle="Stream the result" data-stext="Success streams out as JSONL (and writes a file with --out). Failures are skipped; the batch keeps going.">
           <rect x="958" y="235" width="130" height="80" rx="10"/>
           <circle class="num" cx="977" cy="254" r="10"/>
           <text class="svg-number" x="977" y="258" text-anchor="middle">7</text>
@@ -1474,11 +1486,7 @@
           <text class="svg-sub" x="560" y="593" text-anchor="middle">results stream in completion order, not input order · there is no persistent queue</text>
         </g>
 
-        <g class="motion-layer" aria-hidden="true">
-          <circle class="token" r="7"><animateMotion begin="indefinite" dur="7s" repeatCount="indefinite"><mpath href="#f4-success-path"/></animateMotion></circle>
-          <circle class="token blue" r="7"><animateMotion begin="indefinite" dur="7s" repeatCount="indefinite"><mpath href="#f4-success-path"/></animateMotion></circle>
-          <circle class="token coral" r="7"><animateMotion begin="indefinite" dur="7s" repeatCount="indefinite"><mpath href="#f4-skip-path"/></animateMotion></circle>
-        </g>
+        <g class="walk-layer" aria-hidden="true"></g>
       </svg>
     </div>
     <figcaption><strong>Fig. 4 — Bulk mode adds gates, not a second scraping engine.</strong> Every unique, allowed URL waits for both a global concurrency slot and its domain’s rate-limit slot, then runs through the same orchestrator as a single command. Failed URLs disappear from the stream without aborting other work.
@@ -2115,6 +2123,14 @@
     });
   });
 
+  document.addEventListener("click", function (e) {
+    if (!modes.backend || !modes.backend.classList.contains("is-active")) return;
+    if (e.target.closest(".bk-node, .bk-chip, .mode-btn")) return;
+    if (pinned) { pinned.classList.remove("pinned"); pinned = null; }
+    clearTrace();
+    readout.innerHTML = '<span class="r-name">Click a module or tool</span> to trace its dependencies. Hover previews its description.';
+  });
+
   window.addEventListener("resize", function () {
     if (stack.classList.contains("tracing")) {
       var active = pinned || document.querySelector(".bk-node.hot, .bk-chip.hot");
@@ -2151,6 +2167,166 @@
     stats.forEach(function (el) { obs.observe(el); });
   } else {
     stats.forEach(run);
+  }
+}());
+
+</script>
+<script>
+(function () {
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var NS = "http://www.w3.org/2000/svg";
+  var DWELL = 2600, TRAVEL = 760, GAP = 1300;
+
+  function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+
+  function buildNarrator(figure) {
+    var svg = figure.querySelector("svg");
+    var stops = Array.prototype.slice.call(figure.querySelectorAll("[data-stop]"))
+      .sort(function (a, b) { return (+a.dataset.stop) - (+b.dataset.stop); });
+    if (!svg || stops.length < 2) return null;
+
+    // narration bar under the canvas
+    var bar = document.createElement("div");
+    bar.className = "narrate";
+    bar.innerHTML = '<div class="nr-dots" role="tablist"></div>' +
+      '<div class="nr-body"><span class="nr-step"></span><span class="nr-title"></span><p class="nr-text"></p></div>';
+    figure.querySelector(".figure-canvas").after(bar);
+    var elStep = bar.querySelector(".nr-step");
+    var elTitle = bar.querySelector(".nr-title");
+    var elText = bar.querySelector(".nr-text");
+    var dotsWrap = bar.querySelector(".nr-dots");
+    var dots = stops.map(function (s, i) {
+      var d = document.createElement("button");
+      d.className = "nr-dot"; d.type = "button";
+      d.setAttribute("aria-label", "Step " + (i + 1));
+      dotsWrap.appendChild(d);
+      d.addEventListener("click", function () { jump(i); });
+      return d;
+    });
+
+    // token + breathing halo, on top
+    var layer = svg.querySelector(".walk-layer") || svg;
+    var halo = document.createElementNS(NS, "circle");
+    halo.setAttribute("r", "9"); halo.setAttribute("class", "walk-halo");
+    var token = document.createElementNS(NS, "circle");
+    token.setAttribute("r", "9"); token.setAttribute("class", "walk-token");
+    layer.appendChild(halo); layer.appendChild(token);
+    if (!reduce) {
+      var pr = document.createElementNS(NS, "animate");
+      pr.setAttribute("attributeName", "r"); pr.setAttribute("values", "9;19;9");
+      pr.setAttribute("dur", "1.8s"); pr.setAttribute("repeatCount", "indefinite");
+      var po = document.createElementNS(NS, "animate");
+      po.setAttribute("attributeName", "opacity"); po.setAttribute("values", "0.30;0;0.30");
+      po.setAttribute("dur", "1.8s"); po.setAttribute("repeatCount", "indefinite");
+      halo.appendChild(pr); halo.appendChild(po);
+    }
+
+    var centers = null, i = 0, playing = false, timer = null, raf = null, gen = 0;
+
+    function computeCenters() {
+      try {
+        var c = stops.map(function (s) { var b = s.getBBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; });
+        if (c.some(function (p) { return !isFinite(p.x) || (p.x === 0 && p.y === 0); })) return null;
+        return c;
+      } catch (_) { return null; }
+    }
+
+    function place(idx) {
+      var c = centers[idx];
+      token.setAttribute("cx", c.x); token.setAttribute("cy", c.y);
+      halo.setAttribute("cx", c.x); halo.setAttribute("cy", c.y);
+      token.style.opacity = "1";
+    }
+
+    function caption(idx) {
+      elStep.textContent = "Step " + (idx + 1) + " / " + stops.length;
+      elTitle.textContent = stops[idx].dataset.stitle || "";
+      elText.textContent = stops[idx].dataset.stext || "";
+      stops.forEach(function (s, k) { s.classList.toggle("stop-active", k === idx); });
+      dots.forEach(function (d, k) { d.classList.toggle("on", k === idx); });
+    }
+
+    function clearHl() { stops.forEach(function (s) { s.classList.remove("stop-active"); }); }
+
+    function moveTo(from, to) {
+      var t0 = null;
+      cancelAnimationFrame(raf);
+      function fr(ts) {
+        if (t0 === null) t0 = ts;
+        var p = Math.min(1, (ts - t0) / TRAVEL), e = easeInOut(p);
+        var x = from.x + (to.x - from.x) * e, y = from.y + (to.y - from.y) * e;
+        token.setAttribute("cx", x); token.setAttribute("cy", y);
+        halo.setAttribute("cx", x); halo.setAttribute("cy", y);
+        if (p < 1) raf = requestAnimationFrame(fr);
+      }
+      raf = requestAnimationFrame(fr);
+    }
+
+    function step() {
+      var g = gen;
+      place(i);
+      caption(i);
+      if (reduce) return;
+      timer = setTimeout(function () {
+        if (!playing || g !== gen) return;
+        if (i + 1 >= stops.length) {
+          clearHl();
+          timer = setTimeout(function () { if (!playing || g !== gen) return; i = 0; step(); }, GAP);
+        } else {
+          var target = i + 1;
+          moveTo(centers[i], centers[target]);
+          timer = setTimeout(function () { if (!playing || g !== gen) return; i = target; step(); }, TRAVEL);
+        }
+      }, DWELL);
+    }
+
+    function start() {
+      if (playing) return;
+      centers = computeCenters();
+      if (!centers) return;
+      gen++;
+      playing = true;
+      if (i >= stops.length) i = 0;
+      step();
+    }
+    function halt() { playing = false; gen++; clearTimeout(timer); cancelAnimationFrame(raf); }
+    function restart() { halt(); centers = computeCenters(); if (!centers) return; gen++; i = 0; playing = true; step(); }
+    function jump(idx) { halt(); centers = computeCenters(); if (!centers) return; gen++; i = idx; playing = true; step(); }
+
+    // wire the figure's own replay / pause controls
+    var replay = figure.querySelector(".replay");
+    var pause = figure.querySelector(".pause");
+    if (replay) replay.addEventListener("click", restart);
+    if (pause) pause.addEventListener("click", function () {
+      if (playing) { halt(); pause.textContent = "Resume"; }
+      else { playing = true; pause.textContent = "Pause"; if (!centers) centers = computeCenters(); if (centers) step(); }
+    });
+
+    // seed caption so the bar is never empty
+    var seed = computeCenters();
+    if (seed) { centers = seed; place(0); }
+    caption(0);
+
+    return { start: start, halt: halt, figure: figure };
+  }
+
+  var narrators = [];
+  document.querySelectorAll("[data-narrated]").forEach(function (fig) {
+    var n = buildNarrator(fig);
+    if (n) narrators.push(n);
+  });
+
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        var n = narrators.find(function (x) { return x.figure === e.target; });
+        if (!n) return;
+        if (e.isIntersecting) n.start(); else n.halt();
+      });
+    }, { threshold: 0.4 });
+    narrators.forEach(function (n) { io.observe(n.figure); });
+  } else {
+    narrators.forEach(function (n) { n.start(); });
   }
 }());
 
