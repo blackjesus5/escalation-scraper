@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light">
 <title>Escalation-Ladder Scraper — V04 Architecture (Fable 5)</title>
 <style>
   :root {
@@ -29,29 +29,7 @@
     --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
   }
 
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #111712;
-      --paper: #182019;
-      --paper-strong: #1c251e;
-      --ink: #edf2ed;
-      --ink-soft: #b3bdb5;
-      --ink-faint: #8d9990;
-      --line: #39433b;
-      --line-strong: #5b685e;
-      --green: #70c49c;
-      --green-soft: #203a2d;
-      --blue: #8bb3e6;
-      --blue-soft: #233448;
-      --amber: #e0aa5f;
-      --amber-soft: #41331e;
-      --coral: #e49384;
-      --coral-soft: #442923;
-      --violet: #b5a2e4;
-      --violet-soft: #332b48;
-      --shadow: 0 18px 55px rgba(0, 0, 0, 0.28);
-    }
-  }
+  /* Light mode only — dark palette intentionally removed. */
 
   * { box-sizing: border-box; }
 
@@ -810,10 +788,10 @@
     <span class="pill">Generated 2026-07-09</span>
   </div>
   <div class="status-strip" aria-label="Key system facts">
-    <div class="stat"><strong>4</strong><span>conditional fetch tiers, cheapest first</span></div>
-    <div class="stat"><strong>2</strong><span>free local tiers enabled by default</span></div>
-    <div class="stat"><strong>5%</strong><span>default chance to re-test the cheap path</span></div>
-    <div class="stat"><strong>4×</strong><span>default bulk-crawl concurrency</span></div>
+    <div class="stat"><strong data-count="4">4</strong><span>conditional fetch tiers, cheapest first</span></div>
+    <div class="stat"><strong data-count="2">2</strong><span>free local tiers enabled by default</span></div>
+    <div class="stat"><strong data-count="5" data-suffix="%">5%</strong><span>default chance to re-test the cheap path</span></div>
+    <div class="stat"><strong data-count="4" data-suffix="×">4×</strong><span>default bulk-crawl concurrency</span></div>
   </div>
 </header>
 
@@ -830,6 +808,7 @@
     <a href="#ladder">02 Escalation loop</a>
     <a href="#tiers">03 Tier internals</a>
     <a href="#bulk">04 Bulk crawl</a>
+    <a href="#economics">05 Economics</a>
     <a href="#explanations">How it works</a>
     <a href="#boundary">Not built</a>
   </div>
@@ -1507,6 +1486,86 @@
     </figcaption>
   </figure>
 
+  <!-- FIGURE 5 -->
+  <figure class="figure-card" id="economics" data-animated>
+    <div class="figure-head">
+      <div>
+        <div class="figure-kicker">Figure 05 · economics</div>
+        <h3>Why cheapest-first pays off</h3>
+      </div>
+      <div class="figure-actions" aria-label="Animation controls">
+        <button class="control replay" type="button">Replay</button>
+        <button class="control pause" type="button">Pause</button>
+      </div>
+    </div>
+    <div class="figure-canvas">
+      <svg viewBox="0 0 1120 540" role="img" aria-labelledby="f5-title f5-desc">
+        <title id="f5-title">Where pages resolve and what each tier costs</title>
+        <desc id="f5-desc">An illustrative distribution: most pages resolve on the two free local tiers, and only a small tail reaches the paid cloud tiers. Bar length is share of pages; the right column is cost per page.</desc>
+
+        <text class="svg-section" x="40" y="44">WHERE PAGES RESOLVE · SHARE</text>
+        <text class="svg-section" x="960" y="44">COST / PAGE</text>
+
+        <!-- gridlines -->
+        <g>
+          <line class="edge optional" x1="250" y1="70" x2="250" y2="452"/>
+          <line class="edge optional" x1="420" y1="70" x2="420" y2="452"/>
+          <line class="edge optional" x1="590" y1="70" x2="590" y2="452"/>
+          <line class="edge optional" x1="760" y1="70" x2="760" y2="452"/>
+          <line class="edge optional" x1="930" y1="70" x2="930" y2="452"/>
+          <text class="svg-micro" x="250" y="478" text-anchor="middle">0%</text>
+          <text class="svg-micro" x="420" y="478" text-anchor="middle">25%</text>
+          <text class="svg-micro" x="590" y="478" text-anchor="middle">50%</text>
+          <text class="svg-micro" x="760" y="478" text-anchor="middle">75%</text>
+          <text class="svg-micro" x="930" y="478" text-anchor="middle">100%</text>
+        </g>
+
+        <!-- Tier 1 -->
+        <text class="svg-title" x="40" y="129">Tier 1</text>
+        <text class="svg-sub" x="40" y="147">Scrapling · stealth</text>
+        <rect x="250" y="110" width="680" height="46" rx="8" fill="var(--paper-strong)" stroke="var(--line)"/>
+        <rect x="250" y="110" width="530" height="46" rx="8" fill="var(--green)" fill-opacity="0.85">
+          <animate attributeName="width" values="0;530" keyTimes="0;1" dur="1.05s" begin="indefinite" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+        </rect>
+        <text class="svg-title" x="792" y="138" fill="var(--green)">78%</text>
+        <text class="svg-sub" x="960" y="138">≈ free</text>
+
+        <!-- Tier 2 -->
+        <text class="svg-title" x="40" y="219">Tier 2</text>
+        <text class="svg-sub" x="40" y="237">Playwright · browser</text>
+        <rect x="250" y="200" width="680" height="46" rx="8" fill="var(--paper-strong)" stroke="var(--line)"/>
+        <rect x="250" y="200" width="102" height="46" rx="8" fill="var(--blue)" fill-opacity="0.85">
+          <animate attributeName="width" values="0;102" keyTimes="0;1" dur="1.05s" begin="indefinite" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+        </rect>
+        <text class="svg-title" x="364" y="228" fill="var(--blue)">15%</text>
+        <text class="svg-sub" x="960" y="228">local CPU only</text>
+
+        <!-- Tier 3 -->
+        <text class="svg-title" x="40" y="309">Tier 3</text>
+        <text class="svg-sub" x="40" y="327">Browser Use · agent</text>
+        <rect x="250" y="290" width="680" height="46" rx="8" fill="var(--paper-strong)" stroke="var(--line)"/>
+        <rect x="250" y="290" width="34" height="46" rx="8" fill="var(--amber)" fill-opacity="0.9">
+          <animate attributeName="width" values="0;34" keyTimes="0;1" dur="1.05s" begin="indefinite" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+        </rect>
+        <text class="svg-title" x="296" y="318" fill="var(--amber)">5%</text>
+        <text class="svg-sub" x="960" y="318">≤ $0.50 / run</text>
+
+        <!-- Tier 4 -->
+        <text class="svg-title" x="40" y="399">Tier 4</text>
+        <text class="svg-sub" x="40" y="417">Firecrawl · API</text>
+        <rect x="250" y="380" width="680" height="46" rx="8" fill="var(--paper-strong)" stroke="var(--line)"/>
+        <rect x="250" y="380" width="14" height="46" rx="8" fill="var(--violet)" fill-opacity="0.9">
+          <animate attributeName="width" values="0;14" keyTimes="0;1" dur="1.05s" begin="indefinite" fill="freeze" calcMode="spline" keySplines="0.22 1 0.36 1"/>
+        </rect>
+        <text class="svg-title" x="276" y="408" fill="var(--violet)">2%</text>
+        <text class="svg-sub" x="960" y="408">paid / call</text>
+      </svg>
+    </div>
+    <figcaption><strong>Fig. 5 — The distribution is the whole argument.</strong> These shares are illustrative, but the shape is the point: the two free local tiers absorb the large majority of pages, so the expensive cloud tiers only ever see the hard tail. Ordering cheapest-first turns a per-page cost problem into a rounding error.
+      <span class="read"><strong>How to read it:</strong> bar length is share of successful pages; the right column is marginal cost per page. Real ratios depend on your target sites — a wall of Cloudflare pushes weight rightward.</span>
+    </figcaption>
+  </figure>
+
   <section class="explanations" id="explanations" aria-labelledby="explain-title">
     <div class="section-intro">
       <h2 id="explain-title">How the pieces work.</h2>
@@ -1809,7 +1868,7 @@
   </div>
 
   <div class="bk-readout" id="bk-readout" aria-live="polite">
-    <span class="r-name">Hover a module or tool</span> — trace its dependencies. Click to pin.
+    <span class="r-name">Click a module or tool</span> to trace its dependencies. Hover previews its description.
   </div>
 </div>
 
@@ -2037,10 +2096,12 @@
 
   function enter(el) { updateReadout(el); drawTrace(el); }
 
+  // Hover previews the module's description only. Connections (wires + dimming)
+  // are drawn on CLICK, never on hover.
   document.querySelectorAll(".bk-node[data-id], .bk-chip[data-id]").forEach(function (el) {
-    el.addEventListener("mouseenter", function () { enter(el); });
-    el.addEventListener("focus", function () { enter(el); });
-    el.addEventListener("mouseleave", function () { if (!pinned) clearTrace(); else enter(pinned); });
+    el.addEventListener("mouseenter", function () { if (!pinned) updateReadout(el); });
+    el.addEventListener("focus", function () { if (!pinned) updateReadout(el); });
+    el.addEventListener("mouseleave", function () { if (pinned) updateReadout(pinned); });
     el.addEventListener("click", function () {
       if (pinned === el) {
         pinned = null; el.classList.remove("pinned"); clearTrace();
@@ -2060,6 +2121,37 @@
       if (active) drawTrace(active);
     }
   });
+}());
+
+/* ---------- hero stat count-up ---------- */
+(function () {
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var stats = document.querySelectorAll(".stat strong[data-count]");
+  if (reduce) return;
+  function ease(t) { return 1 - Math.pow(1 - t, 3); }
+  function run(el) {
+    var target = parseInt(el.getAttribute("data-count"), 10);
+    var suffix = el.getAttribute("data-suffix") || "";
+    var start = null, dur = 950;
+    function step(ts) {
+      if (start === null) start = ts;
+      var p = Math.min(1, (ts - start) / dur);
+      el.textContent = Math.round(ease(p) * target) + suffix;
+      if (p < 1) requestAnimationFrame(step);
+    }
+    el.textContent = "0" + suffix;
+    requestAnimationFrame(step);
+  }
+  if ("IntersectionObserver" in window) {
+    var obs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { run(e.target); obs.unobserve(e.target); }
+      });
+    }, { threshold: 0.6 });
+    stats.forEach(function (el) { obs.observe(el); });
+  } else {
+    stats.forEach(run);
+  }
 }());
 
 </script>
