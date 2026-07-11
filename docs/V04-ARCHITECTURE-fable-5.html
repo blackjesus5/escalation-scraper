@@ -799,6 +799,12 @@
     fill: var(--green-soft); stroke: var(--green); stroke-width: 2.6;
   }
   .tier-node.stop-active > rect { fill: var(--green-soft); stroke: var(--green); stroke-width: 2.6; }
+
+  /* focus mode: dim the whole diagram, keep the current step + token lit */
+  .figure-canvas svg.narrating > * { opacity: 0.1; transition: opacity 0.35s ease; }
+  .figure-canvas svg.narrating > .node.stop-active,
+  .figure-canvas svg.narrating > .tier-node.stop-active,
+  .figure-canvas svg.narrating > .walk-layer { opacity: 1; }
 </style>
 </head>
 <body>
@@ -2246,7 +2252,7 @@
       dots.forEach(function (d, k) { d.classList.toggle("on", k === idx); });
     }
 
-    function clearHl() { stops.forEach(function (s) { s.classList.remove("stop-active"); }); }
+    function clearHl() { stops.forEach(function (s) { s.classList.remove("stop-active"); }); svg.classList.remove("narrating"); }
 
     function moveTo(from, to) {
       var t0 = null;
@@ -2266,6 +2272,7 @@
       var g = gen;
       place(i);
       caption(i);
+      svg.classList.add("narrating");
       if (reduce) return;
       timer = setTimeout(function () {
         if (!playing || g !== gen) return;
