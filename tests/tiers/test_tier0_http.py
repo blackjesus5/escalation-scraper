@@ -1,0 +1,40 @@
+import pytest
+from scraper.tiers.tier0_http import HttpTier
+from scraper.result import BlockedError
+
+
+class FakeResp:
+    def __init__(self, status, html, content_type="text/html", body=None):
+        self.status = status
+        self.html_content = html
+        self.headers = {"content-type": content_type}
+        self.body = body
+
+
+def test_tier0_impersonates_chrome():
+    kw = HttpTier._fetch_kwargs()
+    assert kw["impersonate"] == "chrome"
+    assert "solve_cloudflare" not in kw          # browser-only option
+    assert HttpTier._fetch_kwargs("http://p1")["proxy"] == "http://p1"
+
+
+@pytest.mark.asyncio
+async def test_tier0_returns_tier0_result_on_good_page():
+    good = "<html><body>" + "hello " * 200 + "</body></html>"
+    r = await HttpTier(fetch_fn=lambda url: FakeResp(200, good)).fetch("https://x.com")
+    assert r.tier == 0 and r.ok
+
+
+@pytest.mark.asyncio
+async def test_tier0_escalates_on_challenge_page():
+    html = "<html><head><title>Just a moment...</title></head><body></body></html>"
+    with pytest.raises(BlockedError) as e:
+        await HttpTier(fetch_fn=lambda url: FakeResp(403, html)).fetch("https://x.com")
+    assert "tier0" in e.value.reason
+
+
+@pytest.mark.asyncio
+async def test_tier0_escalates_on_js_shell():
+    shell = "<html><body><div id=root></div><script>" + "x=1;" * 3000 + "</script></body></html>"
+    with pytest.raises(BlockedError):
+        await HttpTier(fetch_fn=lambda url: FakeResp(200, shell)).fetch("https://x.com")

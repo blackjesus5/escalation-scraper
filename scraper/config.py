@@ -7,6 +7,7 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="SCRAPER_", env_file=".env")
 
+    enable_http: bool = True
     enable_stealth: bool = True
     enable_browser: bool = True
     enable_agent: bool = False
