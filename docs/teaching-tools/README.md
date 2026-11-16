@@ -10,7 +10,7 @@ Two self-contained HTML pages that explain how scraping meets Cloudflare and how
 The published copies are private to their owner until shared from the page's Share menu. The files here are offline builds of the same pages as of 2026-11-16. If a published page changes, save its HTML and rebuild the offline copy (needs internet once, to download the fonts):
 
 ```bash
-python3 docs/learning/make_offline.py <saved-page.html> docs/learning/<name>.html /tmp/fonts
+python3 docs/teaching-tools/make_offline.py <saved-page.html> docs/teaching-tools/<name>.html /tmp/fonts
 ```
 
-Sources behind both pages: [`../research/link-summaries.md`](../research/link-summaries.md).
+Sources behind both pages: [`../cloudflare-research/link-summaries.md`](../cloudflare-research/link-summaries.md).

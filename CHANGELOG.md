@@ -1,0 +1,65 @@
+# Changelog
+
+What each version added, file by file. Each version has a git tag; `git switch --detach <tag>` shows the code exactly as it was. Documents for each version are in [`docs/versions/`](docs/versions/).
+
+## v3: layer-aware ladder (planned, not built)
+
+Design and build plan only: [`docs/versions/v3-layer-aware-ladder/`](docs/versions/v3-layer-aware-ladder/).
+
+## v2.2: Cloudflare fixes (2026-11-16, tag `v2.2`)
+
+Added:
+- `scraper/tiers/tier0_http.py`: tier 0, plain HTTP with Chrome's TLS/HTTP2 fingerprint (curl_cffi)
+- `tests/tiers/test_tier0_http.py`
+- `INSTALL.md`, `OVERVIEW.md`, `CHANGELOG.md`
+- `docs/cloudflare-research/`, `docs/teaching-tools/`, `docs/versions/`
+
+Changed:
+- `scraper/detect.py`: no more false positives from reCAPTCHA code; visible-text checks
+- `scraper/tiers/tier1_stealth.py`: Cloudflare solver on (`solve_cloudflare=True`)
+- `scraper/config.py`: `enable_http`
+- `scraper/orchestrator.py`: tier 0 in the ladder, shared proxy pool
+- tests for all of the above (88 → 106)
+
+Details: [`docs/versions/v2.2-cloudflare-fixes/`](docs/versions/v2.2-cloudflare-fixes/).
+
+## v2.1: crawl polish (2026-07-09, tag `v2.1`)
+
+Added:
+- `scraper/ops/retry.py`: retries with exponential backoff on network errors
+- `tests/test_retry.py`
+
+Changed:
+- `scraper/crawl.py`, `scraper/cli.py`: `--out`, `--resume`, `--concurrency`, `--rate`
+- `scraper/ops/robots.py`, `scraper/ops/ratelimit.py`: Crawl-delay support
+- `scraper/orchestrator.py`, `scraper/config.py`: retry wiring and settings
+
+Later docs: animated architecture walkthroughs, now in `docs/versions/v2-ops-layer/architecture/`; `.claude/launch.json`.
+
+## v2.0: ops layer (2026-07-09, tag `v2.0`)
+
+Added:
+- `scraper/crawl.py`: bulk crawler (dedup, robots.txt, rate limiting, concurrency)
+- `scraper/ops/proxies.py`, `scraper/ops/ratelimit.py`, `scraper/ops/robots.py`
+- `tests/conftest.py`, `tests/test_crawl.py`, `tests/ops/`
+
+Changed:
+- `scraper/memory.py`: re-probe rate
+- `scraper/cli.py`: `--css`, `--crawl`
+- `scraper/tiers/tier3_agent.py`: Browser Use Cloud API, structured extraction, profile/proxy options
+- `scraper/tiers/tier4_api.py`: keyless free tier
+- `scraper/config.py`, `scraper/orchestrator.py`, `scraper/result.py`, tiers 1–2
+
+## v1.0: escalation ladder (2026-07-08, tag `v1.0`)
+
+Added:
+- `scraper/result.py`: `ScrapeResult`, `BlockedError`
+- `scraper/detect.py`: block and binary detection
+- `scraper/parse.py`: Markdown conversion, CSS field extraction
+- `scraper/config.py`: settings with tier gating
+- `scraper/tiers/base.py`, `tier1_stealth.py`, `tier2_browser.py`, `tier3_agent.py`, `tier4_api.py`
+- `scraper/orchestrator.py`: the escalation ladder
+- `scraper/memory.py`: per-domain tier memory
+- `scraper/cli.py`, `scraper/__main__.py`
+- `.claude/skills/scrape/SKILL.md`: Claude Code `/scrape` skill
+- `pyproject.toml`, `README.md`, tests for every module
