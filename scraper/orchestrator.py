@@ -59,15 +59,18 @@ class Orchestrator:
 
 def build_orchestrator(settings) -> "Orchestrator":
     import os
+    from scraper.tiers.tier0_http import HttpTier
     from scraper.tiers.tier1_stealth import StealthTier
     from scraper.tiers.tier2_browser import BrowserTier
     from scraper.tiers.tier3_agent import AgentTier
     from scraper.tiers.tier4_api import ApiTier
+    from scraper.ops.proxies import ProxyPool
 
     tiers = []
+    pool = ProxyPool(settings.proxies) if settings.proxies else None
+    if settings.enable_http:
+        tiers.append(HttpTier(proxy_pool=pool))
     if settings.enable_stealth:
-        from scraper.ops.proxies import ProxyPool
-        pool = ProxyPool(settings.proxies) if settings.proxies else None
         tiers.append(StealthTier(proxy_pool=pool))
     if settings.enable_browser:
         tiers.append(BrowserTier())

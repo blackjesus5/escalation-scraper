@@ -1,6 +1,6 @@
 # Escalation-Ladder Scraper
 
-One scraper, four tiers. Tries the cheapest fetch first, escalates only when blocked.
+One scraper, five tiers. Tries the cheapest fetch first, escalates only when blocked.
 
 ## Architecture
 
@@ -8,7 +8,10 @@ For a visual, animated overview of what is built now and how the pieces work tog
 
 ## Install
 
-    pip install -e ".[browser,dev]"        # free tiers (1 + 2)
+Full step-by-step commands (prerequisites, optional tools, checks): see [`INSTALL.md`](INSTALL.md).
+
+    pip install -e ".[browser,dev]"        # free tiers (0, 1, 2)
+    scrapling install                      # browsers for tiers 0-1
     playwright install chromium            # required for tier 2
     pip install -e ".[browser,agent,api]"  # add paid tiers (3 + 4)
 
@@ -59,7 +62,9 @@ Cloud) already brings its own residential proxies, so proxies here matter most f
 
 ## Tiers
 
-1. Scrapling stealth HTTP — cheapest, browser TLS/HTTP2 fingerprint
+0. Scrapling HTTP (curl_cffi) — cheapest, Chrome TLS/HTTP2 fingerprint, no browser;
+   can't run JS, so challenge pages and JS-only pages escalate (`SCRAPER_ENABLE_HTTP=false` to skip)
+1. Scrapling stealth Chromium — runs JS, solves Cloudflare interstitial/Turnstile (`solve_cloudflare`)
 2. Crawlee + Playwright — real browser, runs JS
 3. Browser Use Cloud agent — logins, CAPTCHAs, residential proxies, structured
    extraction (needs BROWSER_USE_API_KEY, paid per run, capped at $0.50/run)

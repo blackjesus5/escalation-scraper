@@ -57,3 +57,19 @@ async def test_tier1_passes_proxy_to_fetch():
     tier = StealthTier(fetch_fn=fake, proxy_pool=OnePool())
     await tier.fetch("https://x.com")
     assert captured["proxy"] == "http://p1"
+
+
+def test_tier1_enables_cloudflare_solver():
+    assert StealthTier._fetch_kwargs()["solve_cloudflare"] is True
+    assert StealthTier._fetch_kwargs("http://p1")["proxy"] == "http://p1"
+    assert "proxy" not in StealthTier._fetch_kwargs()
+
+
+@pytest.mark.asyncio
+async def test_tier1_accepts_solved_page_despite_stale_cf_header():
+    # Scrapling keeps the challenge response's headers after solve_cloudflare.
+    html = "<html><body><h1>Protected page</h1><p>" + "real content " * 20 + "</p></body></html>"
+    resp = FakeResp(200, html)
+    resp.headers["cf-mitigated"] = "challenge"
+    r = await StealthTier(fetch_fn=lambda url: resp).fetch("https://x.com")
+    assert r.ok

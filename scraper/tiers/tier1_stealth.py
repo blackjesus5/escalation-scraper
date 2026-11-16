@@ -6,8 +6,9 @@ from scraper.parse import html_to_markdown, bytes_to_markdown
 
 
 class StealthTier:
-    """Tier 1: Scrapling StealthyFetcher. Browser-grade TLS/HTTP2 fingerprint,
-    no real browser process. Cheapest tier."""
+    """Tier 1: Scrapling StealthyFetcher, a stealth-patched headless Chromium.
+    Runs JS and solves Cloudflare interstitial/Turnstile challenges
+    (solve_cloudflare). Cheapest tier that launches a browser."""
 
     tier = 1
 
@@ -21,6 +22,15 @@ class StealthTier:
         # optional round-robin ProxyPool; when set, each fetch draws the next proxy.
         self._proxy_pool = proxy_pool
 
+    @staticmethod
+    def _fetch_kwargs(proxy=None) -> dict:
+        # solve_cloudflare: Scrapling waits out / clicks the Cloudflare
+        # interstitial and Turnstile before returning the page.
+        kwargs = {"solve_cloudflare": True}
+        if proxy:
+            kwargs["proxy"] = proxy
+        return kwargs
+
     def _real_fetch(self, url: str, proxy=None):
         from scrapling.fetchers import StealthyFetcher
         # async_fetch is a classmethod — no instantiation. The sync .fetch() drives
@@ -28,9 +38,7 @@ class StealthTier:
         # the async variant here. Returns a Response exposing .status, .headers
         # (dict), .html_content, .css(), .get_all_text(). Returns a coroutine that
         # fetch() awaits below.
-        if proxy:
-            return StealthyFetcher.async_fetch(url, proxy=proxy)
-        return StealthyFetcher.async_fetch(url)
+        return StealthyFetcher.async_fetch(url, **self._fetch_kwargs(proxy))
 
     async def fetch(self, url: str) -> ScrapeResult:
         fetch_fn = self._fetch_fn or self._real_fetch
@@ -44,7 +52,8 @@ class StealthTier:
             resp = await resp
         html = getattr(resp, "html_content", "") or ""
         status = getattr(resp, "status", 200)
-        ct = resp.headers.get("content-type", "") if getattr(resp, "headers", None) else ""
+        headers = getattr(resp, "headers", None) or {}
+        ct = headers.get("content-type", "")
 
         if is_binary(ct, url):
             # convert the raw document bytes to Markdown so tier 1 returns a
@@ -61,7 +70,7 @@ class StealthTier:
                                 status=status, meta={"binary": True, "content_type": ct})
 
         if is_blocked(status, html):
-            raise BlockedError(f"tier1 blocked (status={status})", status=status)
+            raise BlockedError(f"tier{self.tier} blocked (status={status})", status=status)
 
         return ScrapeResult(url=url, markdown=html_to_markdown(html),
                             tier=self.tier, status=status, html=html)

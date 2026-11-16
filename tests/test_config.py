@@ -2,6 +2,7 @@ from scraper.config import Settings
 
 def test_defaults_enable_only_free_tiers():
     s = Settings(_env_file=None)
+    assert s.enable_http is True
     assert s.enable_stealth is True
     assert s.enable_browser is True
     assert s.enable_agent is False   # off: needs LLM key + tokens
