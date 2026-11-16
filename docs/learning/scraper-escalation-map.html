@@ -1,0 +1,534 @@
+<title>Scraper Escalation Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a signal-flow schematic. Request travels top to bottom; free tiers in teal, paid in plum, planned work in dashed orange. */
+:root {
+  --bg: #EDF0F3;
+  --panel: #FFFFFF;
+  --ink: #16212C;
+  --muted: #586675;
+  --line: #C3CCD6;
+  --accent: #B5530C;
+  --accent-soft: #F6E3D3;
+  --free: #1C7466;
+  --free-soft: #DDEFEB;
+  --paid: #84398A;
+  --paid-soft: #F0E1F1;
+  --good: #2A7A4B;
+  --warn: #9C6400;
+  --miss: #B0261C;
+  --display: "Archivo Narrow", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F151B; --panel: #17202A; --ink: #E2E8EE; --muted: #93A1AF; --line: #2F3B48;
+    --accent: #F0893A; --accent-soft: #3A2716; --free: #4FB8A5; --free-soft: #15302C;
+    --paid: #C77DCC; --paid-soft: #2E1C30; --good: #5DC58B; --warn: #E2A63B; --miss: #F26B60;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F151B; --panel: #17202A; --ink: #E2E8EE; --muted: #93A1AF; --line: #2F3B48;
+  --accent: #F0893A; --accent-soft: #3A2716; --free: #4FB8A5; --free-soft: #15302C;
+  --paid: #C77DCC; --paid-soft: #2E1C30; --good: #5DC58B; --warn: #E2A63B; --miss: #F26B60;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 64px;
+}
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 56px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; letter-spacing: 0.005em; }
+h1 { font-size: clamp(34px, 6vw, 56px); line-height: 1.02; font-weight: 700; }
+h2 { font-size: clamp(24px, 3.4vw, 32px); line-height: 1.1; font-weight: 600; }
+h3 { font-size: 19px; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+code, .mono { font-family: var(--mono); font-size: 0.88em; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+section { display: grid; gap: 18px; min-width: 0; }
+.lede { font-size: 17px; color: var(--muted); max-width: 72ch; }
+
+header.top { display: grid; gap: 14px; padding-top: 8px; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px 22px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.sw { width: 26px; height: 14px; border-radius: 3px; border: 1.6px solid var(--ink); background: var(--panel); }
+.sw.new { border: 1.8px dashed var(--accent); background: var(--accent-soft); }
+.sw.changed { border: 2px solid var(--accent); }
+.sw.paid { border-color: var(--paid); background: var(--paid-soft); }
+.sw.free { border-color: var(--free); background: var(--free-soft); }
+
+.figure { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; overflow-x: auto; }
+.figure svg { display: block; width: 100%; min-width: 760px; height: auto; }
+.cap { font-size: 13px; color: var(--muted); }
+
+/* svg text and shapes */
+.svg-t { font-family: var(--body); fill: var(--ink); }
+.t-title { font-family: var(--display); font-weight: 600; font-size: 16px; fill: var(--ink); }
+.t-sub { font-size: 12.5px; fill: var(--muted); font-family: var(--body); }
+.t-mono { font-family: var(--mono); font-size: 11px; fill: var(--muted); }
+.t-head { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; fill: var(--muted); }
+.band { fill: var(--panel); stroke: var(--line); }
+.band.alt { fill: var(--bg); }
+.pill { stroke-width: 1.4; fill: var(--panel); }
+.st-good { stroke: var(--good); } .tx-good { fill: var(--good); }
+.st-warn { stroke: var(--warn); } .tx-warn { fill: var(--warn); }
+.st-miss { stroke: var(--miss); } .tx-miss { fill: var(--miss); }
+.pill-t { font-family: var(--mono); font-size: 11px; font-weight: 500; }
+.axis { stroke: var(--ink); stroke-width: 1.6; }
+.lead { stroke: var(--line); stroke-width: 1.2; }
+.dot { fill: var(--panel); stroke: var(--ink); stroke-width: 1.8; }
+.dot.me { fill: var(--accent); stroke: var(--accent); }
+.req { stroke: var(--accent); stroke-width: 2; fill: none; }
+.arr-base { fill: var(--line); }
+.arr-on { fill: var(--accent); }
+.arr-ink { fill: var(--ink); }
+.arr-acc { fill: var(--accent); }
+
+/* pipeline */
+.box { fill: var(--panel); stroke: var(--ink); stroke-width: 1.5; }
+.kind-free .box { fill: var(--free-soft); stroke: var(--free); }
+.kind-paid .box { fill: var(--paid-soft); stroke: var(--paid); }
+.kind-new .box { fill: var(--accent-soft); stroke: var(--accent); stroke-dasharray: 6 4; stroke-width: 1.8; }
+.kind-changed .box { stroke: var(--accent); stroke-width: 2.2; }
+.tag-r { fill: var(--accent); }
+.kind-paid .tag-r { fill: var(--paid); }
+.tag-t { font-family: var(--mono); font-size: 9.5px; font-weight: 500; fill: var(--panel); letter-spacing: 0.06em; }
+.node { transition: opacity .25s ease; }
+.node.on .box { stroke-width: 2.8; }
+svg.focus .node:not(.on) { opacity: 0.32; }
+.edge { fill: none; stroke: var(--line); stroke-width: 1.6; marker-end: url(#m-base); transition: opacity .25s ease; }
+.edge.scen { opacity: 0; }
+.edge.on { stroke: var(--accent); stroke-width: 2.6; opacity: 1; marker-end: url(#m-on); stroke-dasharray: 7 5; animation: march 0.9s linear infinite; }
+@keyframes march { to { stroke-dashoffset: -12; } }
+@media (prefers-reduced-motion: reduce) { .edge.on { animation: none; stroke-dasharray: none; } .node, .edge { transition: none; } }
+
+.pipe { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 920px) { .pipe { grid-template-columns: minmax(0, 1fr); } }
+.scen-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+.scen-bar button {
+  font: 500 13.5px var(--body); color: var(--ink); background: var(--panel);
+  border: 1.4px solid var(--line); border-radius: 999px; padding: 7px 14px; cursor: pointer;
+}
+.scen-bar button:hover { border-color: var(--accent); }
+.scen-bar button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+.scen-bar button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: grid; gap: 12px; min-width: 0; }
+.panel .meta { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+.panel ol { margin: 0; padding-left: 22px; display: grid; gap: 10px; }
+.panel li { padding-left: 4px; }
+.chip { display: inline-block; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.05em; text-transform: uppercase; padding: 1px 7px; border-radius: 4px; margin-right: 6px; vertical-align: 1px; }
+.chip.today { background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+.chip.new { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
+
+/* sources */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.card .n { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+.card h3 { font-size: 17px; }
+.card .k { font-family: var(--mono); font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.card p { font-size: 14px; }
+
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.list { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.list .src { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+.tbl-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 14px; }
+th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+tr:last-child td { border-bottom: none; }
+td.num { font-family: var(--mono); color: var(--accent); width: 34px; }
+.size { font-family: var(--mono); font-size: 12px; padding: 2px 8px; border-radius: 4px; border: 1px solid var(--line); white-space: nowrap; }
+.size.s { color: var(--good); border-color: var(--good); }
+.size.m { color: var(--warn); border-color: var(--warn); }
+.skip { border-left: 3px solid var(--miss); padding: 4px 0 4px 14px; display: grid; gap: 6px; }
+footer { font-size: 13px; color: var(--muted); display: grid; gap: 6px; }
+</style>
+
+<div class="wrap">
+
+<header class="top">
+  <div class="eyebrow">12 links, 10 summaries, 1 scraper</div>
+  <h1>Scraper Escalation Map</h1>
+  <p class="lede">What the articles say about getting past Cloudflare, where your escalation-ladder scraper already stands, and how to extend it with the ideas that hold up.</p>
+  <div class="legend" aria-label="Legend">
+    <span><i class="sw"></i>exists today</span>
+    <span><i class="sw free"></i>free tier</span>
+    <span><i class="sw paid"></i>paid tier</span>
+    <span><i class="sw changed"></i>change to existing part</span>
+    <span><i class="sw new"></i>new part</span>
+  </div>
+</header>
+
+<section aria-labelledby="s-stack">
+  <div class="eyebrow">Part 1 · The theory</div>
+  <h2 id="s-stack">Cloudflare checks a request in layers</h2>
+  <p>Every source describes the same stack. A request has to pass each layer, and passing one tells you nothing about the next. The right column shows where your scraper stands after the fixes made today.</p>
+  <div class="figure"><svg id="stack" viewBox="0 0 960 492" role="img" aria-label="Cloudflare detection layers, what beats each, and the scraper's coverage"></svg></div>
+  <p class="cap">Layers 1 to 4 are checked on the server before any page code runs. Layers 5 and 6 run JavaScript in the visitor's browser. Layers 7 and 8 look at behaviour over time and at what the bot does with the answer.</p>
+</section>
+
+<section aria-labelledby="s-src">
+  <div class="eyebrow">Part 2 · The sources</div>
+  <h2 id="s-src">Ten summaries, one spectrum</h2>
+  <p>The sources mostly differ in attitude. On the left, identify yourself and ask the site owner. On the right, defeat every check, including reverse-engineering Cloudflare's challenge script. Placement is my reading of each source.</p>
+  <div class="figure"><svg id="spectrum" viewBox="0 0 960 226" role="img" aria-label="Sources placed from identify-yourself to defeat-every-check"></svg></div>
+  <div class="cards" id="cards"></div>
+  <div class="two">
+    <div class="panel">
+      <h3>Where they agree</h3>
+      <ul class="list">
+        <li>A 200 is not success. Check the body for challenge pages. <span class="src">#5 #6 #9 #10</span></li>
+        <li>Fix the TLS and HTTP/2 fingerprint first. Changing headers alone does nothing. <span class="src">#5 #7 #10</span></li>
+        <li>Escalate from cheap to expensive, and start a browser only when needed. <span class="src">#3 #7 #9 #10</span></li>
+        <li>Proxies fix the IP layer and nothing else. <span class="src">#5 #10</span></li>
+        <li>Cloudscraper, Cfscrape and the 2023 stealth plugins no longer work. <span class="src">#1 #3 #5</span></li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>Where they disagree</h3>
+      <ul class="list">
+        <li>Can you pass without a browser? webclaw says yes, but its own fallback order ends with a real browser. ZenRows and Browserless say JavaScript challenges need one. <span class="src">#10 vs #3 #5</span></li>
+        <li>Should a scraper hide at all? Cloudflare's own tool always announces itself as a bot. fastCRW obeys robots.txt by default. ZenRows reverse-engineers the challenge. <span class="src">#8 #9 #5</span></li>
+        <li>Is your 403 even Cloudflare? In the n8n thread, one "Cloudflare" site was a plain user-agent filter with an RSS feed behind it. <span class="src">#2</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="s-pipe">
+  <div class="eyebrow">Part 3 · The extension</div>
+  <h2 id="s-pipe">Your scraper, extended</h2>
+  <p>The middle column is the ladder you have now: tiers 0 to 4, after today's fixes. Dashed orange boxes are the proposed additions, each tagged with the summaries it comes from. Pick a case to trace a URL through it.</p>
+  <div class="scen-bar" id="scenbar" role="group" aria-label="Choose a case"></div>
+  <div class="pipe">
+    <div class="figure"><svg id="pipe" viewBox="0 0 920 626" role="img" aria-label="Extended scraper pipeline"></svg></div>
+    <div class="panel" id="panel" aria-live="polite"></div>
+  </div>
+</section>
+
+<section aria-labelledby="s-road">
+  <div class="eyebrow">Part 4 · The build order</div>
+  <h2 id="s-road">What to build, smallest first</h2>
+  <p>Ordered by value for effort. Each row names the file it touches in <code>this repository</code>. Sizes are rough: S is under an hour with tests, M is an afternoon.</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Change</th><th>What it fixes</th><th>From</th><th>Size</th><th>Where</th></tr></thead>
+      <tbody>
+        <tr><td class="num">1</td><td>Treat 429 and Cloudflare 1015 as "wait", not "blocked"</td><td>Today a rate limit escalates to a browser and sends more traffic to a site that asked for less</td><td>#2 #5 #6</td><td><span class="size s">S</span></td><td><code>detect.py</code>, <code>ops/retry.py</code></td></tr>
+        <tr><td class="num">2</td><td>Embedded-data extractor in tier 0</td><td>Next.js, Nuxt and JSON-LD pages answered without starting Chromium</td><td>#7</td><td><span class="size s">S</span></td><td><code>tiers/tier0_http.py</code>, <code>parse.py</code></td></tr>
+        <tr><td class="num">3</td><td>Pinned tier per domain</td><td>Reddit-style pages where tier 0 returns only part of the page</td><td>#7 #9</td><td><span class="size s">S</span></td><td><code>memory.py</code>, <code>config.py</code></td></tr>
+        <tr><td class="num">4</td><td>Tier 2 becomes a different engine</td><td>Today tier 2 is a plainer browser than tier 1, so it rarely adds anything</td><td>#5</td><td><span class="size s">S</span></td><td><code>tiers/tier2_browser.py</code> (Scrapling <code>real_chrome=True</code>)</td></tr>
+        <tr><td class="num">5</td><td>Session vault: keep the browser profile per domain</td><td>Each page on a protected site solves the challenge again</td><td>#5 #10</td><td><span class="size m">M</span></td><td><code>tiers/tier1_stealth.py</code> (<code>user_data_dir</code>)</td></tr>
+        <tr><td class="num">6</td><td>Sticky proxy with matching locale and timezone</td><td>IP bans (1005, 1006) and the header-coherence layer</td><td>#3 #5 #9 #10</td><td><span class="size m">M</span></td><td><code>ops/proxies.py</code>, tier 1 <code>locale</code>, <code>timezone_id</code></td></tr>
+        <tr><td class="num">7</td><td>XHR capture in tier 1</td><td>Clean JSON from pages that load their data after the first render</td><td>#7</td><td><span class="size m">M</span></td><td>tier 1 <code>page_setup</code> hook</td></tr>
+        <tr><td class="num">8</td><td>Free paths before scraping: feeds, sitemaps, Wayback</td><td>Listing pages and old data with no scraping at all</td><td>#2 #6</td><td><span class="size m">M</span></td><td><code>crawl.py</code>, new <code>ops/discover.py</code></td></tr>
+        <tr><td class="num">9</td><td>Labyrinth guard in the crawler</td><td>Fake 200 pages fed to bots through hidden links</td><td>#5</td><td><span class="size m">M</span></td><td><code>crawl.py</code>, <code>detect.py</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="skip">
+    <h3>Left out on purpose</h3>
+    <p>Calling the origin server's IP directly, reverse-engineering Cloudflare's challenge script, and faking Googlebot. The sources show these are fragile (keys rotate about every 30 minutes, origins now accept only Cloudflare traffic, Googlebot claims are checked against Google's IP ranges) and they move from scraping public pages toward getting around access controls. For your own sites, the clean answer is an allow rule in Cloudflare (#4).</p>
+  </div>
+</section>
+
+<footer>
+  <div>Sources: the ten summaries in <code>docs/research/link-summaries.md</code> in the Scraper repo. Live timings come from test runs on 2026-11-16 with the paid tiers switched off.</div>
+  <div>The source spectrum and build order are judgment calls, not measurements.</div>
+</footer>
+
+</div>
+
+<script>
+(() => {
+  const NS = "http://www.w3.org/2000/svg";
+  const mk = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const tx = (parent, x, y, str, cls, anchor) => {
+    const t = mk("text", { x, y, class: cls || "t-sub", "text-anchor": anchor || "start" }, parent);
+    t.textContent = str;
+    return t;
+  };
+  const markers = (svg) => {
+    const d = mk("defs", {}, svg);
+    [["m-base", "arr-base"], ["m-on", "arr-on"], ["m-ink", "arr-ink"], ["m-acc", "arr-acc"]].forEach(([id, cls]) => {
+      const m = mk("marker", { id, viewBox: "0 0 10 10", refX: "8", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse" }, d);
+      mk("path", { d: "M0,0 L10,5 L0,10 z", class: cls }, m);
+    });
+  };
+
+  /* ---------- Part 1: detection stack ---------- */
+  const stack = document.getElementById("stack");
+  markers(stack);
+  const ROWS = [
+    ["IP reputation", "codes 1005–1009", ["Datacenter and VPN ranges, abuse history,", "region blocks"], ["Residential or mobile proxy,", "same IP for the whole session"], "warn", "Partial", "residential only in T3"],
+    ["TLS fingerprint", "JA3, JA4", ["Hash of the ClientHello, compared with the", "browser your User-Agent claims"], ["curl_cffi, utls, or a real", "browser engine"], "good", "Covered", "T0 curl_cffi, T1"],
+    ["HTTP/2 fingerprint", "SETTINGS frames", ["Header table size, stream limits, window", "updates, pseudo-header order"], ["Same tools as TLS; library", "defaults match no browser"], "good", "Covered", "T0 curl_cffi, T1"],
+    ["Header coherence", "code 1010", ["Header order, Client Hints, UA, locale and", "timezone must describe one browser"], ["One consistent profile, never", "random spoofing"], "warn", "Partial", "no locale/tz match"],
+    ["JS challenge", "Just a moment, cf_chl_opt", ["navigator.webdriver, canvas, plugins,", "timestamps, sandbox checks"], ["Stealth browser, then wait", "3 to 9 s for it to clear"], "good", "Covered", "T1 stealth Chromium"],
+    ["Turnstile", "managed or always-on", ["Widget issues a token, then the", "cf_clearance cookie (about 30 min)"], ["solve_cloudflare, a solver", "service, or cookie reuse"], "warn", "Partial", "solved, not reused"],
+    ["Behaviour + per-site ML", "codes 1015, 429", ["Request pace, mouse and scroll, a model", "trained on each site's real traffic"], ["Slow down, vary timing,", "tune per site"], "warn", "Partial", "rate limit in crawl"],
+    ["AI Labyrinth", "fake 200 pages", ["AI-written pages served to suspected bots,", "reached through hidden links"], ["Validate content, skip hidden", "and nofollow links"], "miss", "Missing", "no content check"],
+  ];
+  tx(stack, 58, 24, "LAYER", "t-head");
+  tx(stack, 258, 24, "WHAT IT CHECKS", "t-head");
+  tx(stack, 600, 24, "WHAT BEATS IT", "t-head");
+  tx(stack, 836, 24, "YOUR SCRAPER", "t-head");
+  mk("path", { d: "M24 44 V470", class: "req", "marker-end": "url(#m-acc)" }, stack);
+  const rl = tx(stack, 0, 0, "request travels down", "t-mono", "middle");
+  rl.setAttribute("transform", "translate(14 257) rotate(-90)");
+  ROWS.forEach((r, i) => {
+    const y = 40 + i * 54;
+    mk("rect", { x: 44, y, width: 906, height: 48, rx: 6, class: "band" + (i % 2 ? " alt" : "") }, stack);
+    tx(stack, 58, y + 21, r[0], "t-title");
+    tx(stack, 58, y + 38, r[1], "t-mono");
+    tx(stack, 258, y + 20, r[2][0], "t-sub");
+    tx(stack, 258, y + 37, r[2][1], "t-sub");
+    tx(stack, 600, y + 20, r[3][0], "t-sub");
+    tx(stack, 600, y + 37, r[3][1], "t-sub");
+    mk("rect", { x: 836, y: y + 7, width: 74, height: 19, rx: 9.5, class: "pill st-" + r[4] }, stack);
+    tx(stack, 873, y + 20.5, r[5], "pill-t tx-" + r[4], "middle");
+    tx(stack, 836, y + 41, r[6], "t-mono");
+  });
+
+  /* ---------- Part 2: spectrum + cards ---------- */
+  const sp = document.getElementById("spectrum");
+  markers(sp);
+  mk("line", { x1: 60, y1: 120, x2: 900, y2: 120, class: "axis", "marker-end": "url(#m-ink)", "marker-start": "url(#m-ink)" }, sp);
+  tx(sp, 60, 106, "identify as a bot, ask permission", "t-mono");
+  tx(sp, 900, 106, "defeat every check", "t-mono", "end");
+  const LV = { A1: 76, A2: 44, B1: 170, B2: 204 };
+  const PTS = [
+    [85, "A1", "#8 Cloudflare docs"], [178, "B1", "#4 Reddit TechSEO"], [312, "A1", "#9 fastCRW"],
+    [396, "B1", "#2 n8n thread"], [480, "A1", "#6 ScrapingBee"], [581, "A2", "#10 webclaw"],
+    [631, "B1", "#3 Browserless"], [665, "A1", "#1 Medium"], [742, "B2", "#7 PhantomCrawl"], [860, "A2", "#5 ZenRows"],
+  ];
+  PTS.forEach(([x, lv, label]) => {
+    const ly = LV[lv];
+    const above = ly < 120;
+    mk("line", { x1: x, y1: 120, x2: x, y2: above ? ly + 6 : ly - 16, class: "lead" }, sp);
+    mk("circle", { cx: x, cy: 120, r: 6, class: "dot" }, sp);
+    tx(sp, x, ly, label, "t-sub", "middle").setAttribute("style", "fill: var(--ink)");
+  });
+  const mx = 530;
+  mk("line", { x1: mx, y1: 120, x2: mx, y2: LV.B2 - 16, class: "lead" }, sp);
+  mk("rect", { x: mx - 7, y: 113, width: 14, height: 14, transform: `rotate(45 ${mx} 120)`, class: "dot me" }, sp);
+  tx(sp, mx, LV.B2, "your scraper", "t-title", "middle").setAttribute("style", "fill: var(--accent); font-size: 14px");
+
+  const CARDS = [
+    ["#1", "Medium: Web Scraping Part 5", "blog", "Clear map of passive and active checks. Lists solver libraries that are mostly dead now."],
+    ["#2", "n8n: Cloudflare in n8n", "forum", "Check if it is really Cloudflare. Try /feed/ and the sitemap first. Firecrawl did the rest."],
+    ["#3", "Browserless guide", "vendor", "Four detection layers. Stealth plugin unchanged since March 2023. Sells a hosted stealth browser."],
+    ["#4", "Reddit r/TechSEO", "forum", "On your own site, add an allow rule in Cloudflare. Never fake Googlebot."],
+    ["#5", "ZenRows: 8 methods", "vendor", "The deepest source: benchmarks, error codes, cf_clearance reuse, challenge internals, AI Labyrinth."],
+    ["#6", "ScrapingBee guide", "vendor", "Check the HTML before parsing. Error 1005 bans a whole network. Wayback as a free path."],
+    ["#7", "PhantomCrawl (dev.to)", "launch post", "utls Chrome handshake, embedded JSON and XHR capture. The headline test proves less than it claims."],
+    ["#8", "Cloudflare Browser Run /scrape", "official docs", "Cloudflare's own scraper always identifies itself as a bot. A renderer, not a bypass."],
+    ["#9", "fastCRW guide", "vendor", "Challenge signatures, a 3 × 3 s wait loop, light engine then Chrome. Obeys robots.txt by default."],
+    ["#10", "webclaw guide", "vendor", "TLS, HTTP/2, header order and session must all match one browser, or a solved challenge comes back."],
+  ];
+  const cards = document.getElementById("cards");
+  CARDS.forEach(([n, t, k, d]) => {
+    const c = document.createElement("article");
+    c.className = "card";
+    c.innerHTML = `<div class="n">${n}</div><h3></h3><div class="k"></div><p></p>`;
+    c.querySelector("h3").textContent = t;
+    c.querySelector(".k").textContent = k;
+    c.querySelector("p").textContent = d;
+    cards.appendChild(c);
+  });
+
+  /* ---------- Part 3: extended pipeline ---------- */
+  const pipe = document.getElementById("pipe");
+  markers(pipe);
+  const N = {
+    url:     { x: 290, y: 16,  w: 250, h: 40, t: "URL in", s: [], kind: "base" },
+    free:    { x: 290, y: 84,  w: 250, h: 52, t: "Free paths", s: ["feeds, sitemap, Wayback copy"], kind: "new", tag: "NEW", src: "#2 #6" },
+    t0:      { x: 290, y: 166, w: 250, h: 56, t: "Tier 0 · HTTP", s: ["curl_cffi, Chrome TLS + HTTP/2", "about 1–3 s, free"], kind: "free" },
+    t1:      { x: 290, y: 262, w: 250, h: 56, t: "Tier 1 · Stealth Chromium", s: ["solve_cloudflare on", "about 10–16 s, free"], kind: "free" },
+    t2:      { x: 290, y: 358, w: 250, h: 56, t: "Tier 2 · Second engine", s: ["real Chrome or a visible window", "today: plain Playwright"], kind: "changed", tag: "CHANGE", src: "#5" },
+    t3:      { x: 290, y: 454, w: 250, h: 56, t: "Tier 3 · Browser Use agent", s: ["residential IPs, CAPTCHA solving", "capped at $0.50 a run"], kind: "paid", tag: "PAID" },
+    t4:      { x: 290, y: 550, w: 250, h: 56, t: "Tier 4 · Firecrawl", s: ["managed API", "key or keyless free tier"], kind: "paid", tag: "PAID" },
+    embed:   { x: 600, y: 166, w: 284, h: 56, t: "Embedded data", s: ["__NEXT_DATA__, __NUXT__, JSON-LD"], kind: "new", tag: "NEW", src: "#7" },
+    xhr:     { x: 600, y: 262, w: 284, h: 56, t: "XHR / fetch capture", s: ["keep the page's own JSON"], kind: "new", tag: "NEW", src: "#7" },
+    gate:    { x: 600, y: 372, w: 284, h: 84, t: "Validation gate", s: ["challenge page?", "content complete?", "fake or off-site?"], kind: "changed", tag: "CHANGE", src: "#5 #6 #10" },
+    out:     { x: 600, y: 560, w: 284, h: 46, t: "Markdown or JSON out", s: [], kind: "base" },
+    profile: { x: 16,  y: 84,  w: 230, h: 120, t: "Domain profile", s: ["winning tier (exists)", "pinned tier", "sticky proxy + locale + timezone"], kind: "new", tag: "NEW", src: "#3 #5 #10" },
+    vault:   { x: 16,  y: 236, w: 230, h: 84, t: "Session vault", s: ["cf_clearance + UA + IP", "about 30 min, per domain"], kind: "new", tag: "NEW", src: "#5 #10" },
+    ops:     { x: 16,  y: 356, w: 230, h: 88, t: "Crawl ops", s: ["robots, rate limit, backoff", "429 and 1015 mean wait"], kind: "changed", tag: "CHANGE", src: "#2 #5" },
+  };
+  const E = {
+    sp_url_free: ["M415 56 V82", true], sp_free_t0: ["M415 136 V164", true], sp_t0_t1: ["M415 222 V260", true],
+    sp_t1_t2: ["M415 318 V356", true], sp_t2_t3: ["M415 414 V452", true], sp_t3_t4: ["M415 510 V548", true],
+    e_t0_embed: ["M540 194 H598"], e_t1_xhr: ["M540 290 H598"],
+    e_t0_gate: ["M540 210 H566 V392 H598"], e_t1_gate: ["M540 306 H578 V404 H598"],
+    e_t2_gate: ["M540 386 H598"], e_t3_gate: ["M540 482 H586 V440 H598"], e_t4_gate: ["M540 578 H592 V448 H598"],
+    e_embed_gate: ["M884 200 H904 V414 H886"], e_xhr_gate: ["M742 318 V370"], e_gate_out: ["M742 456 V558"],
+    e_free_out: ["M540 110 H912 V583 H886"],
+    e_profile_t0: ["M246 150 C268 150 268 186 288 186"], e_profile_t1: ["M246 184 C280 184 276 280 288 280"],
+    e_vault_t0: ["M246 256 C270 256 268 206 288 206"], e_t1_vault: ["M290 300 H248"],
+    e_ops_url: ["M246 400 H270 V36 H288"],
+  };
+  // edges first so nodes sit on top
+  const edgeEls = {};
+  for (const k in E) {
+    const [d, spine] = E[k];
+    edgeEls[k] = mk("path", { d, class: "edge " + (spine ? "spine" : "scen"), "data-k": k }, pipe);
+  }
+  tx(pipe, 424, 245, "escalate", "t-mono");
+  const nodeEls = {};
+  for (const k in N) {
+    const n = N[k];
+    const g = mk("g", { class: "node kind-" + n.kind, "data-k": k }, pipe);
+    mk("rect", { x: n.x, y: n.y, width: n.w, height: n.h, rx: 8, class: "box" }, g);
+    if (!n.s.length) {
+      tx(g, n.x + n.w / 2, n.y + n.h / 2 + 6, n.t, "t-title", "middle");
+    } else {
+      tx(g, n.x + 12, n.y + 21, n.t, "t-title");
+      n.s.forEach((line, i) => tx(g, n.x + 12, n.y + 39 + i * 16, line, "t-sub"));
+    }
+    if (n.tag) {
+      const tw = n.tag.length * 6.6 + 12;
+      mk("rect", { x: n.x + n.w - tw - 8, y: n.y + 8, width: tw, height: 16, rx: 3, class: "tag-r" }, g);
+      tx(g, n.x + n.w - tw / 2 - 8, n.y + 19.5, n.tag, "tag-t", "middle");
+    }
+    if (n.src) tx(g, n.x + n.w - 10, n.y + n.h - 9, n.src, "t-mono", "end");
+    nodeEls[k] = g;
+  }
+
+  const SC = [
+    { name: "Plain article", meta: "about 2 s · free · works today",
+      nodes: ["url", "profile", "t0", "gate", "out"],
+      edges: ["sp_url_free", "sp_free_t0", "e_profile_t0", "e_t0_gate", "e_gate_out"],
+      steps: [
+        [null, "The domain profile has no record yet, or says tier 0, so the scraper starts with the cheapest tier."],
+        [null, "Free paths are skipped because this is one article, not a listing page."],
+        [null, "Tier 0 sends a plain request with a Chrome TLS and HTTP/2 fingerprint and gets a 200 with plenty of visible text."],
+        [null, "The gate finds no challenge markers, so the page passes."],
+        [null, "Markdown out. In the live test the Medium article took 2 s this way."],
+      ] },
+    { name: "Next.js or Nuxt app", meta: "about 2 s instead of 10–16 s · new",
+      nodes: ["url", "t0", "embed", "gate", "out"],
+      edges: ["sp_url_free", "sp_free_t0", "e_t0_embed", "e_embed_gate", "e_gate_out"],
+      steps: [
+        [null, "Tier 0 gets the page's HTML shell. Visible text is under 100 characters because the content renders in JavaScript."],
+        ["today", "The gate calls the page empty and starts Chromium, which takes 10 s or more."],
+        ["new", "Before escalating, look in the same HTML for __NEXT_DATA__, __NUXT__, __INITIAL_STATE__ or JSON-LD."],
+        ["new", "If found, return that structured data. No browser is started."],
+      ] },
+    { name: "Lazy comments (Reddit)", meta: "tier 1 got 31 KB, tier 0 got 2.4 KB · new",
+      nodes: ["url", "profile", "t1", "xhr", "gate", "out"],
+      edges: ["e_profile_t1", "e_t1_xhr", "e_xhr_gate", "e_gate_out"],
+      steps: [
+        ["today", "Tier 0 returns only the post. The comments load later through JavaScript, and the gate cannot tell the page is incomplete."],
+        ["new", "The domain profile pins reddit.com to tier 1, so the scraper skips tier 0 for this site."],
+        [null, "Tier 1 renders the page in stealth Chromium."],
+        ["new", "XHR capture keeps the comment JSON the page fetches, so you get clean data instead of parsed HTML."],
+        [null, "Full thread out."],
+      ] },
+    { name: "Cloudflare challenge", meta: "first page about 16 s, later pages about 2 s · vault is new",
+      nodes: ["url", "t0", "t1", "vault", "gate", "out"],
+      edges: ["sp_url_free", "sp_free_t0", "sp_t0_t1", "e_t1_vault", "e_vault_t0", "e_t1_gate", "e_gate_out"],
+      steps: [
+        [null, "Tier 0 gets a 403 with the title \"Just a moment\" and cf_chl_opt in the page. The gate escalates."],
+        [null, "Tier 1 solves the managed Turnstile. It took about 4 s in the live test."],
+        [null, "The gate passes the real page. The stale cf-mitigated header is no longer read."],
+        ["new", "The vault saves cf_clearance with the user agent and IP that earned it."],
+        ["new", "The next URL on this domain goes to tier 0 with that cookie, the same IP and a matching user agent. If Cloudflare rejects the pair, stay on tier 1 until the cookie expires."],
+      ] },
+    { name: "IP banned", meta: "free retry first, paid tier last · profile is new",
+      nodes: ["url", "profile", "t0", "t1", "t2", "t3", "gate", "out"],
+      edges: ["sp_url_free", "sp_free_t0", "sp_t0_t1", "e_profile_t1", "sp_t1_t2", "sp_t2_t3", "e_t3_gate", "e_gate_out"],
+      steps: [
+        [null, "Tier 0 gets Cloudflare 1005 or 1006, \"Access denied\". The block is on the IP or network, not the fingerprint."],
+        ["today", "Tiers 1 and 2 run from the same IP and fail the same way."],
+        ["new", "The profile switches to a sticky residential proxy and sets the browser's locale and timezone to the proxy's country, then retries tier 1."],
+        [null, "If that still fails, tier 3 brings its own residential IPs and CAPTCHA solving, capped at $0.50 a run."],
+      ] },
+    { name: "Rate limited", meta: "no escalation · change",
+      nodes: ["url", "ops", "t0"],
+      edges: ["sp_url_free", "sp_free_t0", "e_ops_url"],
+      steps: [
+        [null, "Tier 0 gets a 429, or Cloudflare error 1015."],
+        ["today", "429 counts as blocked, so the scraper escalates to a browser and hits the site again."],
+        ["new", "Treat 429 and 1015 as a signal to wait. Read Retry-After, slow this domain down, and retry the same tier."],
+        [null, "Escalate only if the slower retry still fails."],
+      ] },
+    { name: "Fake 200 page", meta: "AI Labyrinth · gate change",
+      nodes: ["url", "t0", "gate", "out"],
+      edges: ["sp_url_free", "sp_free_t0", "e_t0_gate", "e_gate_out"],
+      steps: [
+        [null, "Cloudflare can serve suspected bots AI-written pages with status 200, usually behind links real visitors never see."],
+        ["today", "The gate only looks for challenge pages, so these pass as real data."],
+        ["new", "The crawler stops following hidden and nofollow links, and flags pages that are not in the sitemap or do not fit the site's topic."],
+        ["new", "Flagged pages are marked as suspect in the output instead of stored as data."],
+      ] },
+    { name: "Blog with a hidden feed", meta: "no scraping at all · new",
+      nodes: ["url", "free", "out"],
+      edges: ["sp_url_free", "e_free_out"],
+      steps: [
+        ["new", "For listing pages, first try /feed/, /rss, /atom.xml and /sitemap.xml."],
+        [null, "In the n8n thread, the HouseCall Pro \"Cloudflare\" block was a user-agent filter, and /feed/ returned valid RSS."],
+        [null, "The feed gives the article URLs. Each one then goes through the ladder on its own."],
+        ["new", "If old data is fine and the live page is always blocked, a Wayback Machine copy is the other free path."],
+      ] },
+  ];
+
+  const bar = document.getElementById("scenbar");
+  const panel = document.getElementById("panel");
+  const buttons = SC.map((s, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.id = "scen-" + i;
+    b.textContent = s.name;
+    b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", () => show(i));
+    bar.appendChild(b);
+    return b;
+  });
+
+  function show(i) {
+    const s = SC[i];
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", String(i === j)));
+    pipe.classList.add("focus");
+    for (const k in nodeEls) nodeEls[k].classList.toggle("on", s.nodes.includes(k));
+    for (const k in edgeEls) edgeEls[k].classList.toggle("on", s.edges.includes(k));
+    panel.innerHTML = "";
+    const h = document.createElement("h3"); h.textContent = s.name; panel.appendChild(h);
+    const m = document.createElement("div"); m.className = "meta"; m.textContent = s.meta; panel.appendChild(m);
+    const ol = document.createElement("ol");
+    s.steps.forEach(([kind, text]) => {
+      const li = document.createElement("li");
+      if (kind) {
+        const c = document.createElement("span");
+        c.className = "chip " + kind;
+        c.textContent = kind === "new" ? "extended" : "today";
+        li.appendChild(c);
+      }
+      li.appendChild(document.createTextNode(text));
+      ol.appendChild(li);
+    });
+    panel.appendChild(ol);
+    try { localStorage.setItem("scen", String(i)); } catch (e) {}
+  }
+
+  let start = 0;
+  try { const v = parseInt(localStorage.getItem("scen"), 10); if (v >= 0 && v < SC.length) start = v; } catch (e) {}
+  show(start);
+})();
+</script>

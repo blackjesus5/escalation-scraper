@@ -1,0 +1,1558 @@
+<title>Cloudflare Scraping Primer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a lab manual. One column of lessons; the request simulator is the centrepiece; reference tables and a glossary follow. Cobalt marks "you are here", semantic green/amber/red mark pass/suspect/fail. */
+:root {
+  --bg: #EEF2F0;
+  --panel: #FFFFFF;
+  --ink: #15201D;
+  --muted: #56645F;
+  --line: #C6D1CC;
+  --accent: #2346A6;
+  --accent-soft: #DCE4F7;
+  --ok: #23774A;
+  --ok-soft: #DDF0E4;
+  --warn: #946200;
+  --warn-soft: #F6EBCF;
+  --bad: #B3271E;
+  --bad-soft: #F7DEDB;
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", sans-serif;
+  --body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1513; --panel: #17201D; --ink: #E2EAE6; --muted: #93A39D; --line: #2D3A35;
+    --accent: #7E9CF2; --accent-soft: #1C2747; --ok: #5DC48B; --ok-soft: #15301F;
+    --warn: #E2B04A; --warn-soft: #33290F; --bad: #F2766B; --bad-soft: #3A1916;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1513; --panel: #17201D; --ink: #E2EAE6; --muted: #93A39D; --line: #2D3A35;
+  --accent: #7E9CF2; --accent-soft: #1C2747; --ok: #5DC48B; --ok-soft: #15301F;
+  --warn: #E2B04A; --warn-soft: #33290F; --bad: #F2766B; --bad-soft: #3A1916;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--body); font-size: 16.5px; line-height: 1.58;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 72px;
+}
+.wrap { max-width: 1280px; margin: 0 auto; display: grid; gap: 32px; }
+h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(36px, 6.4vw, 60px); line-height: 1; font-weight: 700; letter-spacing: -0.015em; }
+h2 { font-size: clamp(25px, 3.6vw, 34px); line-height: 1.1; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 19px; font-weight: 600; line-height: 1.25; }
+p { margin: 0; max-width: 68ch; }
+code { font-family: var(--mono); font-size: 0.84em; background: var(--accent-soft); color: var(--ink); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); }
+.muted { color: var(--muted); }
+section { display: grid; gap: 18px; min-width: 0; scroll-margin-top: 16px; }
+.lede { font-size: 19px; color: var(--muted); max-width: 64ch; }
+
+/* learning-tool shell: lesson menu on the left, one lesson at a time on the right */
+.layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 32px; align-items: start; }
+@media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
+.side { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); max-height: calc(100vh - 32px); overflow-y: auto; }
+@media (max-width: 900px) { .side { position: static; max-height: none; } }
+.side details { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.side summary { cursor: pointer; font-family: var(--display); font-weight: 600; font-size: 17px; list-style-position: outside; }
+.prog { display: grid; gap: 6px; margin: 10px 0 6px; }
+.prog .bar { height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; border: 1px solid var(--line); }
+.prog .bar i { display: block; height: 100%; background: var(--ok); width: 0; transition: width .3s ease; }
+.prog span { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.grp { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 14px 0 4px; }
+.side ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.side a { display: grid; grid-template-columns: 22px 1fr auto; gap: 6px; align-items: center; text-decoration: none; color: var(--ink); font-size: 15px; line-height: 1.3; padding: 6px 8px; border-radius: 6px; }
+.side a:hover { background: var(--bg); }
+.side a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.side .num { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.side .tick { font-family: var(--mono); font-size: 11px; color: var(--ok); text-transform: uppercase; letter-spacing: 0.05em; }
+main { min-width: 0; display: grid; gap: 24px; }
+.learn { background: var(--accent-soft); border-radius: 10px; padding: 14px 18px; display: grid; gap: 6px; }
+.learn h3, .takeaways h3 { font-size: 16px; font-family: var(--mono); font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.learn ul, .takeaways ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.takeaways { background: var(--ok-soft); border-radius: 10px; padding: 14px 18px; display: grid; gap: 6px; }
+.takeaways h3 { color: var(--ok); }
+.lesson-nav { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 16px; }
+.lesson-nav .btn.done { background: var(--ok); border-color: var(--ok); color: var(--panel); }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 12px; min-width: 0; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.steps { margin: 0; padding-left: 24px; display: grid; gap: 10px; }
+.steps li::marker { font-family: var(--mono); color: var(--accent); font-size: 14px; }
+.tag { font-family: var(--mono); font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+
+/* simulator */
+.controls { display: grid; gap: 12px; }
+.ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ctl .lbl { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); width: 92px; flex: none; }
+.seg button, .btn {
+  font: 600 14px var(--body); color: var(--ink); background: var(--panel);
+  border: 1.4px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer;
+}
+.seg button:hover, .btn:hover { border-color: var(--accent); }
+.seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+.btn.primary { background: var(--accent); color: var(--panel); border-color: var(--accent); }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.sim { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 880px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+.fig { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; overflow-x: auto; }
+.fig svg { display: block; width: 100%; min-width: 620px; height: auto; }
+.st-ok { color: var(--ok); } .st-warn { color: var(--warn); } .st-bad { color: var(--bad); } .st-skip { color: var(--muted); }
+.badge { display: inline-block; font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; padding: 2px 8px; border-radius: 4px; border: 1px solid currentColor; }
+.verdict { border-left: 4px solid var(--accent); padding: 10px 14px; background: var(--accent-soft); border-radius: 0 8px 8px 0; display: grid; gap: 4px; }
+.verdict.ok { border-color: var(--ok); background: var(--ok-soft); }
+.verdict.bad { border-color: var(--bad); background: var(--bad-soft); }
+.verdict.warn { border-color: var(--warn); background: var(--warn-soft); }
+.verdict strong { font-family: var(--display); font-size: 18px; }
+.trail { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.trail button { width: 100%; text-align: left; display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; background: none; border: none; border-radius: 6px; padding: 6px 8px; font: 15px var(--body); color: var(--ink); cursor: pointer; }
+.trail button:hover { background: var(--bg); }
+.trail button[aria-current="step"] { background: var(--accent-soft); }
+.trail .n { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.stepcard h3 { font-size: 21px; }
+.packet { font-family: var(--mono); font-size: 12.5px; background: var(--bg); border: 1px dashed var(--line); border-radius: 6px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.deep { display: grid; gap: 14px; border-top: 1px solid var(--line); padding-top: 14px; }
+.deep h4 { margin: 0 0 3px; font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); font-weight: 500; }
+.deep p { font-size: 15.5px; }
+.deep .yours { background: var(--accent-soft); border-radius: 8px; padding: 10px 12px; }
+.fbox { fill: var(--panel); stroke: var(--ink); stroke-width: 1.4; }
+.fbox.acc { stroke: var(--accent); stroke-width: 2; }
+.fbox.okb { stroke: var(--ok); fill: var(--ok-soft); stroke-width: 2; }
+.fline { stroke: var(--muted); stroke-width: 1.6; fill: none; marker-end: url(#fah); }
+.fah { fill: var(--muted); }
+.ft { font-family: var(--body); font-weight: 600; font-size: 14.5px; fill: var(--ink); }
+.fs { font-family: var(--body); font-size: 12.5px; fill: var(--muted); }
+.fl { font-family: var(--mono); font-size: 11px; fill: var(--accent); }
+.ipdot { fill: var(--panel); stroke: var(--ink); stroke-width: 1.6; }
+.ipdot.same { stroke: var(--ok); stroke-width: 2.2; }
+.ipdot.diff { stroke: var(--bad); stroke-width: 2.2; }
+.ipt { font-family: var(--mono); font-size: 13px; font-weight: 500; fill: var(--ink); }
+.o-bad { font-family: var(--body); font-size: 12px; fill: var(--bad); }
+.o-ok { font-family: var(--body); font-size: 12px; fill: var(--ok); }
+.o-mu { font-family: var(--body); font-size: 12px; fill: var(--muted); }
+.navrow { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* svg */
+.z { fill: var(--panel); stroke: var(--line); stroke-width: 1.4; }
+.z.on { stroke: var(--accent); stroke-width: 2.6; }
+.zt { font-family: var(--display); font-weight: 600; font-size: 17px; fill: var(--ink); }
+.zs { font-family: var(--body); font-size: 12.5px; fill: var(--muted); }
+.chk { fill: var(--bg); stroke: var(--line); }
+.chk.on { stroke: var(--accent); stroke-width: 2; }
+.chk-t { font-family: var(--mono); font-size: 12px; fill: var(--ink); }
+.dot-ok { fill: var(--ok); } .dot-warn { fill: var(--warn); } .dot-bad { fill: var(--bad); } .dot-skip { fill: var(--line); }
+.wire { stroke: var(--line); stroke-width: 1.6; fill: none; }
+.wire.on { stroke: var(--accent); stroke-width: 2.6; stroke-dasharray: 8 6; animation: flow 1s linear infinite; }
+.pk { font-family: var(--mono); font-size: 11.5px; fill: var(--accent); }
+.arrowfill { fill: var(--accent); }
+@keyframes flow { to { stroke-dashoffset: -14; } }
+@media (prefers-reduced-motion: reduce) { .wire.on { animation: none; } }
+
+/* tables */
+.tbl { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 15px; }
+th, td { text-align: left; padding: 10px 13px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 500; background: var(--panel); }
+tr:last-child td { border-bottom: none; }
+td.code { font-family: var(--mono); font-size: 13.5px; white-space: nowrap; color: var(--accent); }
+.y, .p, .n { display: inline-block; font-family: var(--mono); font-size: 11.5px; padding: 1px 7px; border-radius: 4px; }
+.y { background: var(--ok-soft); color: var(--ok); } .p { background: var(--warn-soft); color: var(--warn); } .n { background: var(--bad-soft); color: var(--bad); }
+.small { font-size: 13px; color: var(--muted); display: block; margin-top: 2px; }
+
+/* glossary */
+.gtools { display: grid; gap: 10px; }
+.gtools input { width: 100%; max-width: 460px; font: 16px var(--body); padding: 9px 12px; border: 1.4px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
+.cats { display: flex; flex-wrap: wrap; gap: 6px; }
+.cats button { font: 600 13px var(--body); padding: 4px 10px; border-radius: 999px; border: 1.3px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+.cats button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.gl { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+.term { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.term.flash { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.term h3 { font-size: 17.5px; }
+.term .c { font-family: var(--mono); font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.term p { font-size: 15px; }
+.term .why { font-size: 14.5px; color: var(--muted); }
+.term .why b { color: var(--ink); font-weight: 600; }
+.rel { display: flex; flex-wrap: wrap; gap: 5px; }
+.rel button { font: 13px var(--body); color: var(--accent); background: none; border: none; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.count { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+/* quiz */
+.quiz { display: grid; gap: 14px; }
+.q { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 10px; }
+.q fieldset { border: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.q legend { font-weight: 600; padding: 0; margin-bottom: 6px; }
+.q label { display: flex; gap: 10px; align-items: flex-start; padding: 7px 10px; border: 1.3px solid var(--line); border-radius: 6px; cursor: pointer; }
+.q label:hover { border-color: var(--accent); }
+.q label.right { border-color: var(--ok); background: var(--ok-soft); }
+.q label.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.q input { margin-top: 5px; accent-color: var(--accent); }
+.q .ex { font-size: 15px; border-left: 3px solid var(--accent); padding-left: 12px; }
+.score { font-family: var(--display); font-size: 20px; }
+footer { font-size: 14px; color: var(--muted); display: grid; gap: 6px; }
+</style>
+
+<div class="wrap">
+
+<header style="display:grid;gap:16px">
+  <div class="eyebrow">A field manual built from 10 sources</div>
+  <h1>Cloudflare Scraping Primer</h1>
+  <p class="lede">A course in nine lessons on how scrapers meet Cloudflare: the checks a request has to pass, the clients and tools that pass them, proxies, costs, and the plan for your own scraper. Work through the lessons in order, mark each one as understood, then test yourself in Practice. The reference pages are there whenever you need a term or an error code.</p>
+</header>
+
+<div class="layout">
+<aside class="side" id="side" aria-label="Lessons"></aside>
+<main id="main">
+
+<section id="big-picture" aria-labelledby="h-big">
+  <div class="eyebrow">Lesson 1</div>
+  <h2 id="h-big">The big picture in five minutes</h2>
+  <p>Cloudflare sits in front of about one in five websites. Every request reaches Cloudflare's servers first, and Cloudflare decides whether it looks like a person in a normal browser. It does not judge your intent. Any automated client it does not recognise is treated as a possible threat, so an honest scraper gets the same treatment as an attack bot.</p>
+  <p>The decision is built from layers. Before any page code runs, Cloudflare inspects the network connection itself: which IP address you come from, how your software opens the encrypted connection (TLS), how it speaks HTTP/2, and whether your headers form a believable browser. If those look wrong or risky, it serves a challenge page that only a real browser can complete: JavaScript that inspects the browser, and sometimes a Turnstile check. Passing earns a cookie called <code>cf_clearance</code> that lets you in for a while.</p>
+  <p>All ten sources agree on the consequence. You cannot fix the problem at one layer. A Chrome user-agent on Python's <code>requests</code> library is caught by its handshake. A thousand proxies with the same bot fingerprint look like one bot on a thousand addresses. A solved challenge is wasted if the next request comes from different software. What works is one consistent identity across every layer, used patiently, with the cheapest tool that is good enough.</p>
+  <div class="cols">
+    <div class="panel">
+      <h3>What the sources agree on</h3>
+      <ul class="plain">
+        <li>A status of 200 does not mean you got the page. Check the content. <span class="tag">#5 #6 #9 #10</span></li>
+        <li>Fix the TLS and HTTP/2 fingerprint before anything else. Headers alone do nothing. <span class="tag">#5 #7 #10</span></li>
+        <li>Start cheap and move to a real browser only when a check demands it. <span class="tag">#3 #7 #9 #10</span></li>
+        <li>Every signal must describe the same browser: user-agent, handshake, headers, locale, IP country. <span class="tag">#5 #6 #10</span></li>
+        <li>Old tools (Cloudscraper, Cfscrape, 2023 stealth plugins) are caught now. <span class="tag">#1 #3 #5</span></li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>The three most useful practical lessons</h3>
+      <ul class="plain">
+        <li>Check whether it is really Cloudflare. A <code>cf-ray</code> header says yes. One "Cloudflare" site in the n8n thread was a user-agent filter with an RSS feed behind it. <span class="tag">#2</span></li>
+        <li>Solve once, reuse the <code>cf_clearance</code> cookie from the same IP and browser identity for about 30 minutes. <span class="tag">#5 #10</span></li>
+        <li>On your own site, do not bypass anything. Add an allow rule for your crawler in Cloudflare. <span class="tag">#4</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="clients" aria-labelledby="h-clients">
+  <div class="eyebrow">Lesson 2</div>
+  <h2 id="h-clients">The clients: from plain HTTP to a stealth browser</h2>
+  <p>A client is the software that sends the request. The simulator below lets you pick one of four. They differ in what Cloudflare can see at each layer, and in how much time and memory they cost. Your scraper's ladder uses them in this order.</p>
+
+  <div class="panel">
+    <h3>First: what curl_cffi is</h3>
+    <p>curl_cffi is a Python HTTP client that makes a connection look like it comes from a real browser. The name lists its parts.</p>
+    <div class="fig" style="padding:8px"><svg viewBox="0 0 900 128" role="img" aria-label="How curl_cffi is built: curl, then curl-impersonate, then CFFI, then Python" style="min-width:640px">
+      <rect x="10" y="20" width="190" height="88" rx="8" class="fbox"/><text x="105" y="52" class="ft" text-anchor="middle">curl</text><text x="105" y="74" class="fs" text-anchor="middle">the standard tool and</text><text x="105" y="91" class="fs" text-anchor="middle">library for web requests</text>
+      <path d="M200 64 H236" class="fline"/>
+      <rect x="240" y="20" width="190" height="88" rx="8" class="fbox"/><text x="335" y="52" class="ft" text-anchor="middle">curl-impersonate</text><text x="335" y="74" class="fs" text-anchor="middle">rebuilt with Chrome's</text><text x="335" y="91" class="fs" text-anchor="middle">BoringSSL, browser config</text>
+      <path d="M430 64 H466" class="fline"/>
+      <rect x="470" y="20" width="190" height="88" rx="8" class="fbox"/><text x="565" y="52" class="ft" text-anchor="middle">CFFI</text><text x="565" y="74" class="fs" text-anchor="middle">lets Python call</text><text x="565" y="91" class="fs" text-anchor="middle">a C library</text>
+      <path d="M660 64 H696" class="fline"/>
+      <rect x="700" y="20" width="190" height="88" rx="8" class="fbox acc"/><text x="795" y="52" class="ft" text-anchor="middle">curl_cffi</text><text x="795" y="74" class="fs" text-anchor="middle">requests-style API</text><text x="795" y="91" class="fs" text-anchor="middle">with impersonate="chrome"</text>
+    </svg></div>
+    <div class="tbl" style="border:none">
+      <table style="min-width:560px">
+        <thead><tr><th>Layer</th><th>What impersonate="chrome" copies</th></tr></thead>
+        <tbody>
+          <tr><td>TLS handshake (stage 2)</td><td>Chrome's cipher suites in Chrome's order, its extensions, the random GREASE values, ALPN offering HTTP/2</td></tr>
+          <tr><td>HTTP/2 (stage 3)</td><td>Chrome's SETTINGS values, window sizes and pseudo-header order</td></tr>
+          <tr><td>Headers (stage 4)</td><td>Chrome's default headers, in Chrome's order</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="packet">from curl_cffi import requests
+r = requests.get("https://example.com", impersonate="chrome")
+print(r.status_code, len(r.text))</div>
+    <p>It works almost exactly like Python requests. You choose which browser to copy: your installed version 0.15.0 ships profiles for Chrome 99 to 146, Edge, Safari including iOS, Firefox 133 to 147 and Tor. Plain <code>"chrome"</code> means the newest Chrome profile it ships.</p>
+    <p><b>Its limit:</b> it is a network client, not a browser, so it cannot run JavaScript. It gets through stages 2 to 4 of the simulator and stops at a JavaScript challenge or Turnstile.</p>
+  </div>
+
+  <div class="cols">
+    <div class="panel">
+      <div class="eyebrow">Client 1 · no tier</div>
+      <h3>Python requests</h3>
+      <p>The standard Python HTTP library, built on urllib3 and OpenSSL. It sends text over the network and nothing more.</p>
+      <p><b>How Cloudflare sees it:</b> an OpenSSL handshake no browser produces, HTTP/1.1 only, user-agent <code>python-requests/2.x</code>, minimal headers. Flagged at stage 2, before any header is read. A Chrome user-agent makes it worse, because the name then contradicts the handshake.</p>
+      <p class="muted">Good for unprotected sites and APIs. Milliseconds per request, almost no memory.</p>
+    </div>
+    <div class="panel">
+      <div class="eyebrow">Client 2 · your tier 0</div>
+      <h3>curl_cffi with Chrome impersonation</h3>
+      <p>The same idea as requests, but the connection is copied from Chrome.</p>
+      <p><b>How Cloudflare sees it:</b> to stages 2, 3 and 4 it is a real Chrome. On a site that only challenges suspicious traffic, from a clean residential IP, it often gets the page with no challenge at all. If a challenge is served, it is stuck.</p>
+      <p class="muted">Scrapling's Fetcher. About 1 to 3 seconds per page in your tests, very little memory.</p>
+    </div>
+    <div class="panel">
+      <div class="eyebrow">Client 3 · close to your tier 2</div>
+      <h3>Headless Playwright, unmodified</h3>
+      <p>A real Chromium with no window, driven by code through the Chrome DevTools Protocol. Its handshake, HTTP/2 and JavaScript engine are genuine because it is a real browser.</p>
+      <p><b>How Cloudflare sees it:</b> the signs of being driven by code give it away: <code>navigator.webdriver = true</code>, HeadlessChrome in the user-agent, traces of the control protocol, and no graphics card in canvas and WebGL checks. Passes stages 2 and 3, raises suspicion at stage 4, fails or loops at the challenge.</p>
+      <p class="muted">Several seconds per page and roughly 200 MB or more per instance (estimate, not measured here).</p>
+    </div>
+    <div class="panel">
+      <div class="eyebrow">Client 4 · your tier 1</div>
+      <h3>Stealth browser with a solver</h3>
+      <p>The same real browser as client 3, with the automation traces removed below the page level, plus a solver that waits out or clicks the challenge like a person. Lesson 4 explains both parts.</p>
+      <p><b>How Cloudflare sees it:</b> a normal Chrome. It passes the JavaScript challenge and Turnstile and earns <code>cf_clearance</code>. From a datacenter IP, strict sites can still re-challenge it.</p>
+      <p class="muted">Scrapling StealthyFetcher on Patchright with solve_cloudflare. About 10 to 16 seconds per page in your tests, the most memory of the four.</p>
+    </div>
+  </div>
+
+  <div class="tbl">
+    <table>
+      <thead><tr><th></th><th>requests</th><th>curl_cffi</th><th>Plain Playwright</th><th>Stealth + solver</th></tr></thead>
+      <tbody>
+        <tr><td><b>TLS handshake</b></td><td><span class="n">Python's</span></td><td><span class="y">Chrome copy</span></td><td><span class="y">real Chrome</span></td><td><span class="y">real Chrome</span></td></tr>
+        <tr><td><b>HTTP/2</b></td><td><span class="n">none, HTTP/1.1</span></td><td><span class="y">Chrome copy</span></td><td><span class="y">real</span></td><td><span class="y">real</span></td></tr>
+        <tr><td><b>Headers</b></td><td><span class="n">bot</span></td><td><span class="y">Chrome</span></td><td><span class="p">HeadlessChrome</span></td><td><span class="y">Chrome</span></td></tr>
+        <tr><td><b>Runs JavaScript</b></td><td><span class="n">no</span></td><td><span class="n">no</span></td><td><span class="p">yes, but detected</span></td><td><span class="y">yes, hidden</span></td></tr>
+        <tr><td><b>Clicks Turnstile</b></td><td><span class="n">no</span></td><td><span class="n">no</span></td><td><span class="n">scored as a bot</span></td><td><span class="y">yes</span></td></tr>
+        <tr><td><b>Time per page</b></td><td>under 1 s</td><td>1–3 s</td><td>about 5–10 s</td><td>about 10–16 s</td></tr>
+        <tr><td><b>Your tier</b></td><td>none</td><td>tier 0</td><td>about tier 2</td><td>tier 1</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Each client to the right passes more checks but costs more time and memory. That is the reason for the ladder: try curl_cffi first, and start a stealth browser only when the page that comes back is a challenge.</p>
+
+  <div class="panel">
+    <h3>Other clients you will meet in the sources</h3>
+    <ul class="plain">
+      <li><b>httpx, Go net/http, Node axios, plain curl:</b> the same problem as requests, a non-browser handshake. httpx and Go do speak HTTP/2, but with their own settings that match no browser.</li>
+      <li><b>utls (Go), tls-client, primp:</b> the curl_cffi idea in other languages.</li>
+      <li><b>Camoufox:</b> a modified Firefox that hides itself inside the engine. Highest open-source success in ZenRows' tests, and the slowest.</li>
+      <li><b>SeleniumBase UC mode:</b> a patched Selenium whose Turnstile click needs a visible window.</li>
+      <li><b>Scraping APIs and Browser Use:</b> someone else runs the stealth browser and proxies for a fee. Your tiers 3 and 4.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="journey" aria-labelledby="h-journey">
+  <div class="eyebrow">Lesson 3 · Interactive</div>
+  <h2 id="h-journey">Follow one request through Cloudflare</h2>
+  <p>Pick a client, an IP type and how strict the site is. Then step through the ten stages. Each stage shows what is sent, what Cloudflare looks at, and how your choice fares. Try Python <code>requests</code> first, then a stealth browser.</p>
+  <div class="panel controls">
+    <div class="ctl"><span class="lbl">Client</span><div class="seg" id="c-client" role="group" aria-label="Client"></div></div>
+    <div class="ctl"><span class="lbl">IP address</span><div class="seg" id="c-ip" role="group" aria-label="IP address"></div></div>
+    <div class="ctl"><span class="lbl">Site setting</span><div class="seg" id="c-site" role="group" aria-label="Site setting"></div></div>
+  </div>
+  <div id="verdict" class="verdict" aria-live="polite"></div>
+  <div class="sim">
+    <div style="display:grid;gap:12px;min-width:0">
+      <div class="fig"><svg id="journey-svg" viewBox="0 0 900 330" role="img" aria-label="Request path from client through Cloudflare to the origin server"></svg></div>
+      <div class="panel stepcard" id="stepcard" aria-live="polite"></div>
+    </div>
+    <div class="panel">
+      <h3>Stages</h3>
+      <ol class="trail" id="trail"></ol>
+    </div>
+  </div>
+</section>
+
+<section id="stealth" aria-labelledby="h-stealth">
+  <div class="eyebrow">Lesson 4</div>
+  <h2 id="h-stealth">Inside a stealth browser and its solver</h2>
+  <p>Stages 7 and 8 are where most scrapers stop. Two pieces get past them together. The stealth browser makes the environment look like a person's browser. The solver supplies the one human action the challenge waits for. Neither works without the other.</p>
+  <div class="panel">
+    <h3>What a stealth browser hides</h3>
+    <p>An automated browser is a real Chrome, so its handshake, HTTP/2 settings and JavaScript engine are genuine. What gives it away are the traces of being controlled by code. A stealth browser removes them.</p>
+    <div class="tbl" style="border:none">
+      <table style="min-width:560px">
+        <thead><tr><th>Giveaway in a plain automated browser</th><th>How a stealth browser deals with it</th></tr></thead>
+        <tbody>
+          <tr><td><code>navigator.webdriver</code> is true</td><td>Patched to look like a normal browser</td></tr>
+          <tr><td>User-agent contains HeadlessChrome</td><td>Uses the user-agent of a normal Chrome of the same version</td></tr>
+          <tr><td>The DevTools control connection leaves detectable traces (for example the <code>Runtime.enable</code> call)</td><td>Patchright, the Playwright fork Scrapling uses, avoids those calls in the driver itself</td></tr>
+          <tr><td>Missing <code>window.chrome</code>, plugins or languages</td><td>Filled with realistic values</td></tr>
+          <tr><td>No graphics card in headless mode, visible in canvas and WebGL</td><td>Use the installed Chrome or a visible window; optional canvas noise (<code>hide_canvas</code>)</td></tr>
+          <tr><td>Locale and timezone that do not fit the IP's country</td><td>Set <code>locale</code> and <code>timezone_id</code> to match the proxy</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">Where the patch lives matters. Old stealth plugins changed properties with JavaScript inside the page, and challenge scripts can see those changes by reading a function's source. Patching in the driver (Patchright) or the engine (Camoufox) leaves nothing for the page to find.</p>
+  </div>
+  <div class="cols">
+    <div class="panel">
+      <h3>What the solver does</h3>
+      <p>This is Scrapling's <code>solve_cloudflare</code>, which your tier 1 switches on. It runs inside the stealth browser after the page loads.</p>
+      <ol class="steps">
+        <li>Wait for the network to go quiet, then read the page to find the challenge type.</li>
+        <li><b>Non-interactive:</b> do nothing but wait. Re-check every second until the "Just a moment..." title is gone. The stealth browser passes the checks on its own.</li>
+        <li><b>Managed or embedded Turnstile:</b> wait for the "Verifying you are human" spinner to finish, find the Turnstile iframe and measure where the checkbox is.</li>
+        <li>Click it with the real mouse, 26 to 28 pixels into the box with a random offset, holding the button 100 to 200 ms like a person.</li>
+        <li>Wait up to 10 seconds for the challenge page to disappear.</li>
+        <li>If it is still there, start again from step 1. Otherwise <code>cf_clearance</code> is set and the real page is returned.</li>
+      </ol>
+    </div>
+    <div class="fig" style="padding:8px"><svg viewBox="0 0 780 640" role="img" aria-label="Flowchart of the Cloudflare solver" style="min-width:520px">
+      <defs><marker id="fah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="fah"/></marker></defs>
+      <rect x="250" y="16" width="260" height="44" rx="8" class="fbox"/><text x="380" y="43" class="ft" text-anchor="middle">Page loads in stealth browser</text>
+      <path d="M380 60 V82" class="fline"/>
+      <rect x="250" y="84" width="260" height="44" rx="8" class="fbox acc"/><text x="380" y="111" class="ft" text-anchor="middle">Detect the challenge type</text>
+      <path d="M250 116 H140 V166" class="fline"/><text x="195" y="136" class="fl" text-anchor="middle">non-interactive</text>
+      <path d="M510 116 H620 V166" class="fline"/><text x="565" y="136" class="fl" text-anchor="middle">managed / embedded</text>
+      <rect x="20" y="168" width="240" height="56" rx="8" class="fbox"/><text x="140" y="192" class="ft" text-anchor="middle">Just wait</text><text x="140" y="211" class="fs" text-anchor="middle">re-check the title every 1 s</text>
+      <rect x="500" y="168" width="240" height="56" rx="8" class="fbox"/><text x="620" y="192" class="ft" text-anchor="middle">Wait for the spinner</text><text x="620" y="211" class="fs" text-anchor="middle">"Verifying you are human"</text>
+      <path d="M620 224 V246" class="fline"/>
+      <rect x="500" y="248" width="240" height="56" rx="8" class="fbox"/><text x="620" y="272" class="ft" text-anchor="middle">Find the Turnstile frame</text><text x="620" y="291" class="fs" text-anchor="middle">measure the checkbox position</text>
+      <path d="M620 304 V326" class="fline"/>
+      <rect x="500" y="328" width="240" height="56" rx="8" class="fbox acc"/><text x="620" y="352" class="ft" text-anchor="middle">Click like a person</text><text x="620" y="371" class="fs" text-anchor="middle">random 26–28 px offset, 100–200 ms</text>
+      <path d="M620 384 V406" class="fline"/>
+      <rect x="500" y="408" width="240" height="56" rx="8" class="fbox"/><text x="620" y="432" class="ft" text-anchor="middle">Wait up to 10 s</text><text x="620" y="451" class="fs" text-anchor="middle">for the challenge to clear</text>
+      <path d="M620 464 V486" class="fline"/>
+      <rect x="500" y="488" width="240" height="44" rx="8" class="fbox acc"/><text x="620" y="515" class="ft" text-anchor="middle">Still "Just a moment"?</text>
+      <path d="M740 510 H758 V96 H512" class="fline"/><text x="770" y="300" class="fl" text-anchor="middle" transform="rotate(-90 770 300)">yes: try again</text>
+      <path d="M620 532 V600 H512" class="fline"/><text x="632" y="568" class="fl">no</text>
+      <path d="M140 224 V600 H248" class="fline"/>
+      <rect x="250" y="576" width="260" height="48" rx="8" class="fbox okb"/><text x="380" y="597" class="ft" text-anchor="middle">cf_clearance set</text><text x="380" y="615" class="fs" text-anchor="middle">real page returned to your scraper</text>
+    </svg></div>
+  </div>
+  <div class="tbl">
+    <table style="min-width:620px">
+      <thead><tr><th>Setup</th><th>What happens at the challenge</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>Plain headless browser with a solver</td><td>The click happens, but Turnstile sees webdriver, HeadlessChrome and no GPU, and scores the click as a bot</td><td><span class="n">fails or loops</span></td></tr>
+        <tr><td>Stealth browser without a solver</td><td>Invisible checks pass; if a checkbox appears, nobody clicks it</td><td><span class="p">passes only non-interactive challenges</span></td></tr>
+        <tr><td>Stealth browser with a solver (your tier 1)</td><td>The environment looks human, the click is accepted, the token is issued</td><td><span class="y">cf_clearance and the page</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="panel" style="border-left:4px solid var(--warn)">
+    <h3>Limits of this solver</h3>
+    <ul class="plain">
+      <li>It clicks a checkbox; it does not solve picture puzzles and uses no paid service. Harder challenges fail and your scraper moves to the next tier.</li>
+      <li>Step 6 restarts with no retry limit, so a challenge that never clears keeps it trying until a timeout elsewhere stops it. A cap in your tier 1 would help.</li>
+      <li>A solved click does not fix a bad IP. From a datacenter address, strict sites can re-challenge after a successful solve.</li>
+      <li>It relies on page details such as the "Just a moment..." title and the checkbox position, so a Cloudflare redesign can break it until Scrapling ships a fix.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="stealth-tools" aria-labelledby="h-stools">
+  <div class="eyebrow">Lesson 5</div>
+  <h2 id="h-stools">Other stealth tools: Camoufox, SeleniumBase and FlareSolverr</h2>
+  <p>Your tier 1 uses Scrapling's stealth Chromium. The sources mention three other free tools that do the same job, getting a real browser past Cloudflare's challenge, in different ways. Success rates are from ZenRows' own tests (#5).</p>
+
+  <div class="panel">
+    <div class="eyebrow">Patched Firefox</div>
+    <h3>Camoufox</h3>
+    <p><b>What it is:</b> a modified Firefox, installed as the Python package <code>camoufox</code>. It is a full browser, controlled from Python with the same API as Playwright.</p>
+    <p><b>How it hides:</b> the fingerprint values (navigator properties, screen, fonts, WebGL, WebRTC, and geolocation matched to your proxy's country) are changed inside the browser's own C++ code. A page script that checks whether a property was patched finds nothing, because nothing was patched from the outside. It is driven through Firefox's own control protocol, not Chrome DevTools, so the DevTools traces that Patchright has to hide never exist. <code>humanize=True</code> moves the mouse in human-like curves.</p>
+    <div class="packet">from camoufox.sync_api import Camoufox
+
+with Camoufox(headless=False, humanize=True, os="windows",
+              persistent_context=True, user_data_dir="profile") as browser:
+    page = browser.new_page()
+    page.goto("https://www.scrapingcourse.com/cloudflare-challenge")
+    # first run: click the Turnstile box by hand; cf_clearance is saved in "profile"
+    # later runs: headless=True reuses the saved cookie</div>
+    <ul class="plain">
+      <li><b>Strengths:</b> highest open-source success in ZenRows' tests (88.6%). A Firefox fingerprint stands out from the crowd of automated Chromium browsers Cloudflare sees every day.</li>
+      <li><b>Weaknesses:</b> the slowest option. It has no automatic Turnstile click; ZenRows solves the first challenge by hand and then reuses the cookie from a saved profile. Its handshake is Firefox's, so a cookie handed to curl_cffi needs Firefox impersonation.</li>
+      <li><b>Related:</b> Byparr is a challenge-solving server built on Camoufox. It scored 92.2%, the best of the solvers tested.</li>
+      <li><b>For your scraper:</b> the best candidate for tier 2 in v3 if real Chrome is not enough, because it is a genuinely different browser.</li>
+    </ul>
+  </div>
+
+  <div class="panel">
+    <div class="eyebrow">Patched Selenium</div>
+    <h3>SeleniumBase in UC mode</h3>
+    <p><b>What it is:</b> a Python test framework built on Selenium, the oldest browser-automation standard. UC mode ("undetected Chrome") makes Selenium's Chrome hard to detect.</p>
+    <p><b>How it hides:</b> it patches chromedriver to remove its tell-tale variables, and it briefly disconnects the driver while a page loads (<code>uc_open_with_reconnect</code>), so the challenge script runs while no automation is attached. For Turnstile, <code>uc_gui_click_captcha()</code> clicks with the operating system's real mouse rather than through the browser's automation interface.</p>
+    <div class="packet">from seleniumbase import Driver
+
+driver = Driver(uc=True)
+driver.uc_open_with_reconnect("https://www.scrapingcourse.com/cloudflare-challenge", reconnect_time=4)
+driver.uc_gui_click_captcha()      # real mouse click on the Turnstile box
+html = driver.page_source
+driver.quit()</div>
+    <ul class="plain">
+      <li><b>Strengths:</b> the familiar Selenium API, active maintenance, 80.8% in ZenRows' tests.</li>
+      <li><b>Weaknesses:</b> the real-mouse click needs a screen, so a headless server needs a visible window or a virtual display. Each run opens a browser window, which uses a lot of memory and does not scale well.</li>
+      <li><b>For your scraper:</b> not needed. Scrapling's solver clicks Turnstile headless.</li>
+    </ul>
+  </div>
+
+  <div class="panel">
+    <div class="eyebrow">Challenge-solving server</div>
+    <h3>FlareSolverr</h3>
+    <p><b>What it is:</b> a small server you run yourself, usually in Docker. It is not a library: any program talks to it over HTTP.</p>
+    <p><b>How it works:</b> you send it a URL. It opens a browser (Selenium with undetected-chromedriver), waits until the Cloudflare challenge clears, and sends back the page's HTML, the cookies (including <code>cf_clearance</code>) and the user-agent it used. You can then reuse those cookies with that user-agent in a fast HTTP client. Sessions keep one browser open across several requests.</p>
+    <div class="packet">docker run -d -p 8191:8191 ghcr.io/flaresolverr/flaresolverr:latest
+
+curl -X POST http://localhost:8191/v1 -H "Content-Type: application/json" \
+  -d '{"cmd": "request.get", "url": "https://example.com", "maxTimeout": 60000}'
+# reply: solution.response (HTML), solution.cookies, solution.userAgent</div>
+    <ul class="plain">
+      <li><b>Strengths:</b> usable from any language or from no-code tools; that is why the n8n thread (#2) suggested it. 90.4% after a recent update.</li>
+      <li><b>Weaknesses:</b> its own README says the CAPTCHA-solver integrations do not work. Turnstile handling is limited. It cannot use proxies that need a username and password. It returns raw HTML that you still have to parse.</li>
+      <li><b>For your scraper:</b> not needed, since your scraper is Python and calls Scrapling directly. Useful if you also scrape from n8n.</li>
+    </ul>
+  </div>
+
+  <div class="tbl">
+    <table style="min-width:680px">
+      <thead><tr><th>Tool</th><th>Browser</th><th>How you use it</th><th>Turnstile</th><th>Success (#5)</th><th>Fit for your scraper</th></tr></thead>
+      <tbody>
+        <tr><td><b>Scrapling StealthyFetcher</b></td><td>Chromium (Patchright)</td><td>Python library</td><td><span class="y">automatic click</span></td><td>58.0%</td><td>your tier 1</td></tr>
+        <tr><td><b>Camoufox</b></td><td>Firefox, patched in C++</td><td>Python library</td><td><span class="p">first click by hand</span></td><td>88.6%</td><td>candidate for tier 2</td></tr>
+        <tr><td><b>SeleniumBase UC</b></td><td>Chrome</td><td>Python library</td><td><span class="p">needs a screen</span></td><td>80.8%</td><td>not needed</td></tr>
+        <tr><td><b>FlareSolverr</b></td><td>Chrome</td><td>Docker server, HTTP API</td><td><span class="p">limited</span></td><td>90.4%</td><td>only for non-Python tools</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted">ZenRows ran these tests themselves and does not state the versions or targets, so treat the numbers as a rough ranking. In your own live test, Scrapling passed the Cloudflare practice page. All four tools are free; install commands are in <code>INSTALL.md</code>.</p>
+</section>
+
+<section id="proxies" aria-labelledby="h-proxies">
+  <div class="eyebrow">Lesson 6</div>
+  <h2 id="h-proxies">Proxies and residential IPs</h2>
+  <p>Stage 5 of the simulator judges where a request comes from. A proxy changes that answer. It is the most misunderstood tool in scraping: it fixes exactly one layer, and used carelessly it makes the others worse.</p>
+
+  <div class="panel">
+    <h3>What Cloudflare knows from an IP address</h3>
+    <p>An IP address is the return address on every packet. From it Cloudflare looks up:</p>
+    <ul class="plain">
+      <li><b>The network that owns it</b>, called its ASN: a cloud company such as AWS or Hetzner, a home internet provider, or a mobile carrier.</li>
+      <li><b>The kind of network</b>: hosting, residential or mobile. Real visitors almost never browse from a cloud server.</li>
+      <li><b>Its history</b> across all the traffic Cloudflare sees, about a fifth of the web: past abuse, proxy and VPN lists, Tor exit nodes.</li>
+      <li><b>Its country</b>, compared with the site's rules and with the language and timezone your browser claims.</li>
+      <li><b>Its current pace</b>: how many requests it is sending, to this site and others.</li>
+    </ul>
+    <p>Your scraper running on a laptop uses your home IP. Running on a cloud server, it uses a hosting IP that starts with low trust before anything else is checked.</p>
+  </div>
+
+  <div class="panel">
+    <h3>What a proxy is</h3>
+    <p>A proxy is a server that forwards your traffic, so the website sees the proxy's address instead of yours. You give your client an address such as <code>http://user:pass@gate.provider.com:8000</code>, and every request travels through it.</p>
+    <div class="fig" style="padding:8px"><svg viewBox="0 0 900 236" role="img" aria-label="A request without a proxy and with a residential proxy" style="min-width:640px">
+      <text x="10" y="14" class="fl">WITHOUT A PROXY</text>
+      <rect x="10" y="24" width="160" height="56" rx="8" class="fbox"/><text x="90" y="48" class="ft" text-anchor="middle">Your scraper</text><text x="90" y="67" class="fs" text-anchor="middle">on a cloud server</text>
+      <path d="M170 52 H616" class="fline"/><text x="393" y="44" class="fs" text-anchor="middle">Cloudflare sees the cloud IP and its hosting network</text>
+      <rect x="620" y="24" width="180" height="56" rx="8" class="fbox"/><text x="710" y="48" class="ft" text-anchor="middle">Cloudflare edge</text><text x="710" y="67" class="fs" text-anchor="middle">low trust from the start</text>
+      <text x="10" y="114" class="fl">WITH A RESIDENTIAL PROXY</text>
+      <rect x="10" y="124" width="160" height="56" rx="8" class="fbox"/><text x="90" y="148" class="ft" text-anchor="middle">Your scraper</text><text x="90" y="167" class="fs" text-anchor="middle">same software</text>
+      <path d="M170 152 H206" class="fline"/>
+      <rect x="210" y="124" width="170" height="56" rx="8" class="fbox"/><text x="295" y="148" class="ft" text-anchor="middle">Provider gateway</text><text x="295" y="167" class="fs" text-anchor="middle">picks an exit for you</text>
+      <path d="M380 152 H416" class="fline"/>
+      <rect x="420" y="124" width="170" height="56" rx="8" class="fbox acc"/><text x="505" y="148" class="ft" text-anchor="middle">Home connection</text><text x="505" y="167" class="fs" text-anchor="middle">the exit IP</text>
+      <path d="M590 152 H616" class="fline"/>
+      <rect x="620" y="124" width="180" height="56" rx="8" class="fbox"/><text x="710" y="148" class="ft" text-anchor="middle">Cloudflare edge</text><text x="710" y="167" class="fs" text-anchor="middle">sees a home IP</text>
+      <text x="10" y="214" class="fs">The encrypted connection is tunnelled through the proxy unchanged (HTTP CONNECT or SOCKS5). Cloudflare sees the home IP,</text>
+      <text x="10" y="231" class="fs">but the TLS handshake, HTTP/2 settings and headers inside the tunnel are still your own client's.</text>
+    </svg></div>
+    <p><b>The key point:</b> for HTTPS sites the proxy only relays an encrypted tunnel. It does not touch your handshake, HTTP/2 settings, headers or JavaScript. That is why a proxy fixes stage 5 and nothing else. Python requests through the best residential proxy still has a Python handshake.</p>
+    <p class="muted">The two common proxy protocols are HTTP proxies, which open the tunnel with a CONNECT request, and SOCKS5, a lower-level protocol. Both carry HTTPS the same way. Cloudflare itself is a reverse proxy: it sits in front of the website. The proxies in this lesson are forward proxies: they sit in front of you.</p>
+  </div>
+
+  <div class="panel">
+    <h3>The four kinds of proxy</h3>
+    <div class="tbl" style="border:none">
+      <table style="min-width:720px">
+        <thead><tr><th>Type</th><th>Where the IP comes from</th><th>Trust</th><th>Typical price</th><th>Cloudflare success</th><th>Use it for</th></tr></thead>
+        <tbody>
+          <tr><td><b>Datacenter</b></td><td>Servers in cloud and hosting companies</td><td><span class="n">low</span></td><td>$1–3 per GB</td><td>30–50%</td><td>Sites without bot protection, high volume</td></tr>
+          <tr><td><b>ISP (static residential)</b></td><td>Servers in data centres, but registered to a home internet provider's network; the IP does not change</td><td><span class="p">medium</span></td><td>$3–8 per GB</td><td>60–80%</td><td>Moderate protection, long logged-in sessions</td></tr>
+          <tr><td><b>Rotating residential</b></td><td>Real home connections, rented through a provider's network</td><td><span class="y">high</span></td><td>$5–15 per GB</td><td>85–95%</td><td>Strong Cloudflare protection</td></tr>
+          <tr><td><b>Mobile</b></td><td>Phone carriers' networks</td><td><span class="y">highest</span></td><td>$15–30 per GB</td><td>95% and up</td><td>The hardest sites</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">Prices and success rates are fastCRW's figures (#9), measured together with their stealth browser, not proxies alone. Treat them as rough.</p>
+    <p><b>Why mobile IPs are trusted most:</b> carriers put thousands of phones behind one public address (carrier-grade NAT). Blocking that address would block thousands of real customers, so sites rarely do.</p>
+  </div>
+
+  <div class="panel">
+    <h3>How residential proxies work</h3>
+    <ol class="steps">
+      <li>A provider builds a network of real home connections. Usually people agree to share their connection through an app, a free VPN or a browser extension that pays them or unlocks features.</li>
+      <li>You connect to one gateway address from the provider, with your username and password.</li>
+      <li>The gateway forwards your request out through one of those homes. The website sees that home's IP.</li>
+      <li>Options are usually set inside the username, for example a country code or a session ID. The exact format differs per provider.</li>
+      <li>You pay per gigabyte of traffic, not per request.</li>
+    </ol>
+    <p><b>Where the IPs come from matters.</b> Some networks have recruited devices without clear consent. Prefer providers that say how they source their IPs, and remember each one is somebody's home connection.</p>
+  </div>
+
+  <div class="panel">
+    <h3>Rotating or sticky: the choice that decides challenges</h3>
+    <p><b>Rotating</b> means a new IP for every request. <b>Sticky</b> means one IP kept for a session, typically for minutes. Rotation suits many unrelated, unprotected pages. For a Cloudflare challenge it is fatal: the challenge, the Turnstile token and the <code>cf_clearance</code> cookie all belong to the IP that started them.</p>
+    <div class="fig" style="padding:8px"><svg viewBox="0 0 900 214" role="img" aria-label="Rotating IPs reset the challenge; a sticky IP keeps the pass" style="min-width:680px">
+      <text x="230" y="24" class="fs" text-anchor="middle">1 · get page</text>
+      <text x="340" y="24" class="fs" text-anchor="middle">2 · challenge script</text>
+      <text x="450" y="24" class="fs" text-anchor="middle">3 · Turnstile</text>
+      <text x="560" y="24" class="fs" text-anchor="middle">4 · send cf_clearance</text>
+      <text x="670" y="24" class="fs" text-anchor="middle">5 · next page</text>
+      <text x="780" y="24" class="fs" text-anchor="middle">6 · next page</text>
+      <text x="10" y="84" class="ft">Rotate every</text><text x="10" y="102" class="ft">request</text>
+      <path d="M180 88 H830" class="fline" style="marker-end:none"/>
+      <circle cx="230" cy="88" r="16" class="ipdot diff"/><text x="230" y="93" class="ipt" text-anchor="middle">A</text><text x="230" y="124" class="o-mu" text-anchor="middle">challenged</text>
+      <circle cx="340" cy="88" r="16" class="ipdot diff"/><text x="340" y="93" class="ipt" text-anchor="middle">B</text><text x="340" y="124" class="o-bad" text-anchor="middle">trust reset</text>
+      <circle cx="450" cy="88" r="16" class="ipdot diff"/><text x="450" y="93" class="ipt" text-anchor="middle">C</text><text x="450" y="124" class="o-bad" text-anchor="middle">starts over</text>
+      <circle cx="560" cy="88" r="16" class="ipdot diff"/><text x="560" y="93" class="ipt" text-anchor="middle">D</text><text x="560" y="124" class="o-bad" text-anchor="middle">cookie rejected</text>
+      <circle cx="670" cy="88" r="16" class="ipdot diff"/><text x="670" y="93" class="ipt" text-anchor="middle">E</text><text x="670" y="124" class="o-bad" text-anchor="middle">challenged</text>
+      <circle cx="780" cy="88" r="16" class="ipdot diff"/><text x="780" y="93" class="ipt" text-anchor="middle">F</text><text x="780" y="124" class="o-bad" text-anchor="middle">challenged</text>
+      <text x="10" y="170" class="ft">Sticky</text><text x="10" y="188" class="ft">session</text>
+      <path d="M180 174 H830" class="fline" style="marker-end:none"/>
+      <circle cx="230" cy="174" r="16" class="ipdot same"/><text x="230" y="179" class="ipt" text-anchor="middle">A</text><text x="230" y="210" class="o-mu" text-anchor="middle">challenged</text>
+      <circle cx="340" cy="174" r="16" class="ipdot same"/><text x="340" y="179" class="ipt" text-anchor="middle">A</text><text x="340" y="210" class="o-ok" text-anchor="middle">checks pass</text>
+      <circle cx="450" cy="174" r="16" class="ipdot same"/><text x="450" y="179" class="ipt" text-anchor="middle">A</text><text x="450" y="210" class="o-ok" text-anchor="middle">solved</text>
+      <circle cx="560" cy="174" r="16" class="ipdot same"/><text x="560" y="179" class="ipt" text-anchor="middle">A</text><text x="560" y="210" class="o-ok" text-anchor="middle">page</text>
+      <circle cx="670" cy="174" r="16" class="ipdot same"/><text x="670" y="179" class="ipt" text-anchor="middle">A</text><text x="670" y="210" class="o-ok" text-anchor="middle">page</text>
+      <circle cx="780" cy="174" r="16" class="ipdot same"/><text x="780" y="179" class="ipt" text-anchor="middle">A</text><text x="780" y="210" class="o-ok" text-anchor="middle">page</text>
+    </svg></div>
+    <p>Keep one sticky IP per site for at least as long as the <code>cf_clearance</code> cookie lives (30 minutes by default). Switch only when that IP is clearly banned (errors 1005 to 1008), not on every failure.</p>
+  </div>
+
+  <div class="cols">
+    <div class="panel">
+      <h3>Match the country</h3>
+      <p>The proxy's country has to fit the rest of the identity. A German home IP with a browser set to <code>en-US</code>, a New York timezone and <code>accept-language: en-US</code> is a contradiction Cloudflare can score. Set the browser's locale and timezone (<code>locale</code>, <code>timezone_id</code> in Scrapling) to the proxy's country. If the site only serves some countries (error 1009), pick an exit there.</p>
+    </div>
+    <div class="panel">
+      <h3>Why proxies alone fail</h3>
+      <p>Cloudflare blocks mainly by fingerprint, not by address. A thousand IPs that all carry the same Python handshake look like one bot on a thousand addresses, which is more suspicious than one bot on one address. Fix stages 2 to 4 first, then add a proxy for stage 5. <span class="tag">#5 #10</span></p>
+    </div>
+    <div class="panel">
+      <h3>Avoid free proxy lists</h3>
+      <p>Public free proxies are slow, already flagged, and run by unknown people who can watch or alter any traffic that is not encrypted. Your scraper's README says the same and suggests a small free tier from a known provider (Webshare's 10 proxies, which are datacenter IPs) for testing.</p>
+    </div>
+    <div class="panel">
+      <h3>Bandwidth is the bill</h3>
+      <p>Residential and mobile proxies charge per gigabyte. A browser loads images, scripts and fonts, roughly a few MB per page; a plain HTTP fetch of the HTML is often under 0.5 MB. As a rough estimate, 1 GB is a few hundred browser pages or a few thousand HTTP pages. Send the cheap tier through the proxy first, and keep resources loading on challenge pages, because Cloudflare's checks need them.</p>
+    </div>
+  </div>
+
+  <div class="panel" style="border-left:4px solid var(--warn)">
+    <h3>What about a VPN?</h3>
+    <p>A VPN sends all of your computer's traffic through the VPN company's server, so websites see that server's IP instead of yours. Like a proxy, it only changes stage 5. Your handshake, HTTP/2 settings, headers and browser fingerprint pass through the tunnel unchanged.</p>
+    <p><b>For Cloudflare it usually makes things worse.</b> If your scraper runs on your computer at home, it already uses a residential IP, the kind people rent for $5–15 per GB. A VPN swaps that for a datacenter IP from a range Cloudflare knows, shared by thousands of users, some of whom have already got it flagged. Both #1 and #5 note that VPN ranges are challenged immediately or start with low trust. The result is more challenges and more climbs to slower tiers.</p>
+    <div class="tbl" style="border:none">
+      <table style="min-width:640px">
+        <thead><tr><th>Where your IP comes from</th><th>IP type</th><th>Cloudflare trust</th><th>Cost</th><th>One IP per site possible</th></tr></thead>
+        <tbody>
+          <tr><td><b>Your home connection, no VPN</b></td><td>residential</td><td><span class="y">high</span></td><td>free</td><td>one IP for everything</td></tr>
+          <tr><td><b>VPN, shared server</b></td><td>datacenter, known VPN range</td><td><span class="n">low</span></td><td>your subscription</td><td>no, one IP at a time for the whole machine</td></tr>
+          <tr><td><b>VPN, dedicated IP add-on</b></td><td>datacenter, used only by you</td><td><span class="p">medium-low</span></td><td>extra fee</td><td>no</td></tr>
+          <tr><td><b>Residential proxy</b></td><td>residential</td><td><span class="y">high</span></td><td>per GB</td><td>yes, per request or per session</td></tr>
+          <tr><td><b>Mobile proxy</b></td><td>mobile carrier</td><td><span class="y">highest</span></td><td>per GB, most expensive</td><td>yes</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>When a VPN does help</h3>
+    <ul class="plain">
+      <li><b>Country blocks (error 1009).</b> Connect to a server in a country the site serves.</li>
+      <li><b>Your home IP was banned (errors 1006 to 1008).</b> The VPN gives you another address while the ban expires. A ban usually means you went too fast, so slow down as well.</li>
+      <li><b>Privacy.</b> The site does not learn your home address. That protects you, but it costs trust.</li>
+      <li><b>Testing.</b> Run the same URL with and without the VPN to see how strictly a site treats datacenter traffic, and which tier wins in each case.</li>
+    </ul>
+    <h3>How it affects the ten stages</h3>
+    <ul class="plain">
+      <li><b>Stages 1 to 4 (DNS, TLS, HTTP/2, headers):</b> no effect. The tunnel carries your client's fingerprint unchanged.</li>
+      <li><b>Stage 5 (IP reputation):</b> the only stage it changes, usually from a home IP to a distrusted VPN IP.</li>
+      <li><b>Stage 6 (bot score):</b> a lower IP score makes a challenge more likely.</li>
+      <li><b>Stages 7 to 9 (challenge, Turnstile, cf_clearance):</b> the stealth browser still has to pass on its own. The cookie is tied to the VPN IP, so switching VPN servers mid-session means solving again.</li>
+      <li><b>Stage 10:</b> no effect.</li>
+    </ul>
+    <h3>Practical limits</h3>
+    <ul class="plain">
+      <li>A system VPN routes the whole computer through one IP. You cannot give each site its own sticky IP, which the v3 design relies on.</li>
+      <li>Some VPN services also offer SOCKS5 or HTTP proxy addresses. Those can go into <code>SCRAPER_PROXIES</code> so only the scraper uses them. curl_cffi (tier 0) supports SOCKS5; browser tiers often do not accept a SOCKS5 proxy that needs a username and password, so test tier 1 first.</li>
+      <li>Many VPN providers' terms forbid automated or scraping traffic. Check yours.</li>
+    </ul>
+    <p><b>Rule of thumb:</b> for Cloudflare-protected sites scraped from home, switch the VPN off. Switch it on deliberately for a country block, after a ban, or for testing.</p>
+  </div>
+
+  <div class="panel" style="border-left:4px solid var(--accent)">
+    <h3>In your scraper</h3>
+    <ul class="plain">
+      <li><b>Tiers 0 and 1:</b> <code>SCRAPER_PROXIES</code> takes a comma-separated pool, and each request takes the next one in turn. That is per-request rotation, the risky pattern above. There is no country matching yet.</li>
+      <li><b>Tier 3 (Browser Use, paid):</b> brings its own residential proxies; <code>SCRAPER_AGENT_PROXY_COUNTRY</code> picks the country.</li>
+      <li><b>Tier 4 (Firecrawl, paid):</b> uses its own managed proxies.</li>
+      <li><b>v3 design:</b> one sticky proxy per site, switched only on an IP-type block, with locale and timezone set to the proxy's country.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="costs" aria-labelledby="h-costs">
+  <div class="eyebrow">Lesson 7</div>
+  <h2 id="h-costs">What is free and what costs money</h2>
+  <p>Every client and stealth tool in this primer is free software. Money only comes in for services that run on someone else's servers: proxies, cloud browsers and scraping APIs. This lesson sorts them out and looks closely at Firecrawl, your tier 4.</p>
+
+  <div class="panel" style="border-left:4px solid var(--ok)">
+    <h3>Free or paid? Software is free, services cost money</h3>
+    <p>All four clients are free, open-source software libraries. You install them; you do not buy them. They are already installed in your scraper. What costs money are services that run things for you on their servers.</p>
+    <div class="tbl" style="border:none">
+      <table style="min-width:620px">
+        <thead><tr><th>Item</th><th>What it is</th><th>Cost</th><th>In your scraper</th></tr></thead>
+        <tbody>
+          <tr><td><b>Python requests</b></td><td>Python library</td><td><span class="y">free</span></td><td>installed (2.33.0)</td></tr>
+          <tr><td><b>curl_cffi</b></td><td>Python library</td><td><span class="y">free</span></td><td>installed (0.15.0), tier 0</td></tr>
+          <tr><td><b>Playwright + Crawlee</b></td><td>Python libraries driving Chromium</td><td><span class="y">free</span></td><td>installed (1.61.0, 1.8.1), tier 2</td></tr>
+          <tr><td><b>Scrapling + Patchright</b></td><td>Python libraries: stealth browser and solver</td><td><span class="y">free</span></td><td>installed (0.4.10, 1.61.1), tier 1</td></tr>
+          <tr><td><b>Camoufox, SeleniumBase, FlareSolverr, crawl4ai</b></td><td>Open-source alternatives</td><td><span class="y">free</span></td><td>not used; optional in INSTALL.md</td></tr>
+          <tr><td><b>Residential or mobile proxies</b></td><td>Rented IP addresses</td><td><span class="n">paid</span> about $5–15 or $15–30 per GB</td><td>only if <code>SCRAPER_PROXIES</code> is set</td></tr>
+          <tr><td><b>Browser Use Cloud</b></td><td>Cloud browser agent</td><td><span class="n">paid</span> per run, capped at $0.50</td><td>tier 3, off unless <code>SCRAPER_ENABLE_AGENT=true</code></td></tr>
+          <tr><td><b>Firecrawl</b></td><td>Scraping API</td><td><span class="p">free tier with limits</span>, paid with a key</td><td>tier 4, off unless <code>SCRAPER_ENABLE_API=true</code></td></tr>
+          <tr><td><b>2Captcha, CapSolver</b></td><td>CAPTCHA-solving services</td><td><span class="n">paid</span> per solve</td><td>not used</td></tr>
+          <tr><td><b>ZenRows, ScrapingBee, Browserless</b></td><td>Scraping APIs</td><td><span class="n">paid</span> per request</td><td>not used</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The libraries that connect to paid services (<code>browser-use-sdk</code>, <code>firecrawl-py</code>) are free to install. You pay the service when they call it.</p>
+    <p><b>In practice:</b> with the paid tiers off and no proxies set, your scraper runs entirely free on tiers 0, 1 and 2, including the Cloudflare solver. Money comes in only for proxies when your own IP is blocked, or for tiers 3 and 4 on the hardest sites. Install commands for everything are in <code>INSTALL.md</code> in the Scraper folder.</p>
+  </div>
+
+  <div class="panel">
+    <h3>Firecrawl: what it costs and what it adds</h3>
+    <p>Firecrawl is a hosted scraping API, your tier 4. You send it a URL; its servers fetch the page with their own browsers and proxies and send back clean Markdown, HTML or JSON. Prices from firecrawl.dev, checked 2026-11-16:</p>
+    <div class="tbl" style="border:none">
+      <table style="min-width:600px">
+        <thead><tr><th>Plan</th><th>Per month</th><th>Credits</th><th>Pages at 1 credit</th><th>Cost per page</th><th>Parallel requests</th></tr></thead>
+        <tbody>
+          <tr><td><b>Free</b></td><td>$0, no card</td><td>1,000</td><td>1,000</td><td>$0</td><td>2</td></tr>
+          <tr><td><b>Hobby</b></td><td>$19 ($16 yearly)</td><td>5,000</td><td>5,000</td><td>about $0.004</td><td>5</td></tr>
+          <tr><td><b>Standard</b></td><td>$99 ($83 yearly)</td><td>100,000</td><td>100,000</td><td>about $0.001</td><td>25</td></tr>
+          <tr><td><b>Growth</b></td><td>$399 ($333 yearly)</td><td>500,000</td><td>500,000</td><td>about $0.0008</td><td>50</td></tr>
+          <tr><td><b>Scale</b></td><td>$749 ($599 yearly)</td><td>1,000,000</td><td>1,000,000</td><td>about $0.00075</td><td>100</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul class="plain">
+      <li><b>Credits are per month, not per day.</b> Hobby's 5,000 means 5,000 single-page scrapes in each billing month, about 165 a day on average, at up to 100 requests a minute. They reset monthly; the free tier's unused credits do not carry over, and the pricing page does not say they carry over on paid plans. If you run out, Hobby adds 1,000 credits for $5.</li>
+      <li><b>One page costs 1 credit</b>, including a PDF page. Asking for structured JSON adds 4 credits per page (5 in total). A page that comes back 403 or 404 still costs 1 credit; an empty result does not.</li>
+      <li><b>Proxies are included.</b> Requests start on basic proxies and automatically retry on "enhanced" proxies after a 401, 403 or 429, at no extra charge. Enhanced proxies are offered only in the US and the Netherlands.</li>
+      <li><b>Without a key</b>, single-page scrapes still work on a rate-limited free tier. That is what your tier 4 uses when no key is set; the exact keyless limits are not published.</li>
+    </ul>
+    <h3>What Firecrawl gives you that your free tiers do not</h3>
+    <ul class="plain">
+      <li><b>Other IP addresses without buying proxies.</b> Your tiers 0 to 2 use your own IP. When that IP is the problem (errors 1005 to 1009), Firecrawl's proxy pool is the cheapest way out short of renting residential proxies.</li>
+      <li><b>Someone else keeps up with Cloudflare.</b> When a challenge changes, they fix their side; you do not wait for a Scrapling update.</li>
+      <li><b>Scale without running browsers.</b> 25 to 100 parallel requests on paid plans, with no Chromium processes eating your memory.</li>
+      <li><b>Extra endpoints:</b> map a whole site's URLs, crawl it, web search with page content, AI-filled JSON from a schema, and click-and-fill interaction billed per browser minute.</li>
+    </ul>
+    <h3>What it does not add</h3>
+    <ul class="plain">
+      <li>Markdown output, PDF conversion and crawling: your scraper already does these with markitdown and its crawl mode.</li>
+      <li>JavaScript rendering: your tiers 1 and 2 already render.</li>
+      <li>A Cloudflare guarantee: its docs say it handles "proxies, anti-bot, JavaScript rendering" without detail or success rates. In the n8n thread (#2) it worked on the poster's Cloudflare sites.</li>
+    </ul>
+    <p><b>When it is worth paying:</b> only for the few sites your free tiers cannot get, or when you need volume. At $19 a month for 5,000 pages it is cheap per page, so it suits as a last rung, which is where your scraper has it.</p>
+  </div>
+</section>
+
+<section id="ladder" aria-labelledby="h-ladder">
+  <div class="eyebrow">Lesson 8</div>
+  <h2 id="h-ladder">The method the sources converge on</h2>
+  <p>Put together, the ten sources describe one ladder. Try each rung in order and climb only when the current one fails. Your scraper already implements rungs 3, 4 and 7.</p>
+  <div class="panel">
+    <ol class="steps">
+      <li><b>Find out what you are facing.</b> A <code>cf-ray</code> header means Cloudflare. A 403 without it may be a simple user-agent filter. On your own site, add an allow rule and stop here. <span class="tag">#2 #4</span></li>
+      <li><b>Look for a free path.</b> RSS feeds, sitemaps, data embedded in the HTML (<code>__NEXT_DATA__</code>, JSON-LD), or an archived copy on the Wayback Machine. <span class="tag">#2 #6 #7</span></li>
+      <li><b>Plain HTTP with a browser's fingerprint.</b> <code>curl_cffi</code> or <code>utls</code> copy Chrome's TLS and HTTP/2. Fast and free. Passes sites that only check the connection. <span class="tag">#5 #7 #10</span></li>
+      <li><b>Stealth browser.</b> A patched real browser runs the JavaScript challenge and, with a solver such as Scrapling's <code>solve_cloudflare</code>, Turnstile. <span class="tag">#3 #5 #9</span></li>
+      <li><b>Keep the session.</b> Reuse <code>cf_clearance</code> with the same IP and identity, so you solve once per domain, not once per page. <span class="tag">#5 #10</span></li>
+      <li><b>Fix the IP.</b> Sticky residential proxy, with locale and timezone matching its country. Proxies help only after layers 2 to 4 are right. <span class="tag">#3 #5 #9</span></li>
+      <li><b>Pay for the hard cases.</b> A CAPTCHA service, a scraping API or a cloud browser agent. Per-request or per-run cost. <span class="tag">#2 #5 #6</span></li>
+      <li><b>Check what you got.</b> Detect challenge pages and fake 200 pages before you store anything. Slow down on 429 and 1015 instead of escalating. <span class="tag">#5 #6 #9</span></li>
+    </ol>
+  </div>
+  <div class="panel" style="border-left:4px solid var(--bad)">
+    <h3>Methods the sources describe that this primer does not recommend</h3>
+    <p>Calling the site's origin server directly, reverse-engineering Cloudflare's challenge script, and pretending to be Googlebot. They are fragile (challenge keys rotate about every 30 minutes, origins increasingly accept only Cloudflare traffic, Googlebot is checked against Google's IP ranges) and they move from reading public pages toward defeating access controls, which raises legal risk under laws like the US CFAA.</p>
+  </div>
+</section>
+
+<section id="v3" aria-labelledby="h-v3">
+  <div class="eyebrow">Lesson 9 · Your scraper's next version</div>
+  <h2 id="h-v3">The v3 plan</h2>
+  <p>v3 is the planned next version of your escalation-ladder scraper. It turns the lessons above into one tool. <b>It is a plan, not built yet.</b> The full design is in <code>docs/plans/2026-11-16-v3-layer-aware-ladder-design.md</code>.</p>
+
+  <div class="tbl">
+    <table style="min-width:560px">
+      <thead><tr><th>Version</th><th>What it added</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td><b>v1</b></td><td>The escalation ladder: tiers 1 to 4 and per-site tier memory</td><td><span class="y">built</span></td></tr>
+        <tr><td><b>v2, v2.1</b></td><td>Crawl mode: robots.txt, rate limiting, retries, resume, CSS extraction</td><td><span class="y">built</span></td></tr>
+        <tr><td><b>v2.2 (2026-11-16)</b></td><td>Tier 0 (curl_cffi), the Cloudflare solver in tier 1, the detector fix</td><td><span class="y">built, on main</span></td></tr>
+        <tr><td><b>v3</b></td><td>Layer-aware ladder, described below</td><td><span class="p">plan only</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <h3>The core idea: find out why, then pick the fix</h3>
+    <p>Today every failure means "try the next tier". The sources show that each kind of failure needs a different fix, and that escalating blindly wastes time and money, or makes a rate limit worse. In v3 a gate first classifies every response, and the scraper acts on the verdict.</p>
+    <div class="tbl" style="border:none">
+      <table style="min-width:620px">
+        <thead><tr><th>Verdict</th><th>How it is recognised</th><th>What v3 does</th><th>Layer</th></tr></thead>
+        <tbody>
+          <tr><td><span class="y">OK</span></td><td>Real, complete page</td><td>Return it and remember the tier</td><td>—</td></tr>
+          <tr><td><span class="p">Incomplete</span></td><td>Under 100 visible characters, app shell, or a site known to load content later</td><td>Read embedded JSON from the same HTML; only then go to a browser tier</td><td>JavaScript rendering</td></tr>
+          <tr><td><span class="p">Challenge</span></td><td><code>cf_chl_opt</code>, "Just a moment" title, challenge status</td><td>Jump to the stealth browser and save cf_clearance</td><td>JS challenge, Turnstile</td></tr>
+          <tr><td><span class="p">Rate limited</span></td><td>429, error 1015</td><td>Wait (Retry-After), slow the site down, retry the same tier</td><td>Behaviour</td></tr>
+          <tr><td><span class="n">IP blocked</span></td><td>Errors 1005 to 1009</td><td>Switch this site's sticky proxy and retry; then the paid tier</td><td>IP reputation</td></tr>
+          <tr><td><span class="n">Signature blocked</span></td><td>Errors 1010, 1020</td><td>Try a different browser engine</td><td>Fingerprint</td></tr>
+          <tr><td><span class="p">Suspect</span></td><td>Off the sitemap, reached by a hidden link</td><td>Return it marked as suspect; do not follow its links</td><td>AI Labyrinth</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Every result also carries a trace: which tiers were tried, what each verdict was and why, how long each took and what it cost. A failed URL then tells you which layer stopped it.</p>
+  </div>
+
+  <div class="cols">
+    <div class="panel">
+      <h3>The new parts</h3>
+      <ul class="plain">
+        <li><b>Site profile:</b> per site, the winning tier, a tier you can pin (for example Reddit to tier 1 for comments), one sticky proxy, and a locale and timezone matching it.</li>
+        <li><b>Session store:</b> one stealth browser kept open per site during a crawl, and a saved profile between runs, so a challenge is solved once and cf_clearance is reused.</li>
+        <li><b>Pacer:</b> honours Retry-After, slows a site down after 429s, adds random jitter.</li>
+        <li><b>Discovery:</b> feeds and sitemaps before scraping, and a Wayback Machine fallback.</li>
+        <li><b>Spending cap</b> for the paid tiers per crawl.</li>
+        <li><b>Benchmark:</b> a public list of test sites by category, so success rates are measured rather than claimed.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>Which clients v3 uses</h3>
+      <ul class="plain">
+        <li><b>curl_cffi</b>, tier 0: as now, plus embedded-data reading and cookie reuse.</li>
+        <li><b>Stealth browser + solver</b>, tier 1: the core. Kept open per site, with a sticky proxy, matching locale and timezone, and capture of the page's own data requests.</li>
+        <li><b>Real installed Chrome</b>, tier 2: replaces today's plain Playwright with Scrapling's <code>real_chrome=True</code>. Camoufox is the alternative if the benchmark shows Chrome is not enough.</li>
+        <li><b>Browser Use and Firecrawl</b>, tiers 3 and 4: unchanged, paid, off by default, under the spending cap.</li>
+        <li><b>Not used:</b> Python requests (except small side requests such as robots.txt), SeleniumBase, FlareSolverr.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="cols">
+    <div class="panel">
+      <h3>Is v3 meant to get through Cloudflare?</h3>
+      <p>Yes. Its purpose is to fetch pages from Cloudflare-protected sites reliably, by looking like one consistent real visitor at every layer: a browser-grade connection, a real stealth browser for challenges, one trusted IP per site, patient pacing, and solving once per site.</p>
+      <p>It will not pass everything. The strictest sites (Enterprise bot management, Turnstile on every visit, per-site models) may still block it or need the paid tiers.</p>
+    </div>
+    <div class="panel" style="border-left:4px solid var(--bad)">
+      <h3>What v3 deliberately leaves out</h3>
+      <ul class="plain">
+        <li>Calling the site's origin server around Cloudflare.</li>
+        <li>Reverse-engineering Cloudflare's challenge script.</li>
+        <li>Pretending to be Googlebot.</li>
+      </ul>
+      <p>robots.txt stays on by default in both single-URL and crawl mode. Whether a site's terms allow scraping remains your decision.</p>
+    </div>
+  </div>
+
+  <div class="tbl">
+    <table style="min-width:640px">
+      <thead><tr><th>Phase</th><th>Contents</th><th>Size</th><th>Done when</th></tr></thead>
+      <tbody>
+        <tr><td class="code">1</td><td>Verdict gate; the scraper acts on verdicts; 429 and 1015 mean wait</td><td>M</td><td>A rate-limited URL retries the same tier; all tests pass</td></tr>
+        <tr><td class="code">2</td><td>Embedded-data reader; pinned tiers per site</td><td>S</td><td>A Next.js page returns JSON from tier 0; Reddit returns comments</td></tr>
+        <tr><td class="code">3</td><td>Site profile with sticky proxy, locale and timezone; spending cap</td><td>M</td><td>An IP block switches proxy once, then the paid tier only under budget</td></tr>
+        <tr><td class="code">4</td><td>Session store: one browser per site, saved profiles, optional cookie hand-off</td><td>M</td><td>Ten pages on a challenge site need one solve</td></tr>
+        <tr><td class="code">5</td><td>Tier 2 as real Chrome; data-request capture; feed, sitemap and Wayback discovery</td><td>M</td><td>Benchmark shows tier 2 winning where tier 1 fails</td></tr>
+        <tr><td class="code">6</td><td>Benchmark and saved real-page test fixtures</td><td>S</td><td>One command prints success by category</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted">Phases 1 and 2 bring most of the value. Sizes: S is under an hour with tests, M is an afternoon.</p>
+</section>
+
+<section id="quiz" aria-labelledby="h-quiz">
+  <div class="eyebrow">Practice</div>
+  <h2 id="h-quiz">Check yourself</h2>
+  <p>Thirteen questions. Pick an answer to see whether it is right and why.</p>
+  <div class="score" id="q-score" aria-live="polite"></div>
+  <div class="quiz" id="q-list"></div>
+  <div><button class="btn" id="q-reset" type="button">Reset answers</button></div>
+</section>
+
+<section id="codes" aria-labelledby="h-codes">
+  <div class="eyebrow">Reference</div>
+  <h2 id="h-codes">Error code decoder</h2>
+  <p>HTTP status codes are the three-digit number in the response. Cloudflare's own 1xxx codes usually appear inside the page body, not as the status.</p>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>What you see</th><th>Meaning</th><th>Usual cause</th><th>What to do</th></tr></thead>
+      <tbody>
+        <tr><td class="code">200 + "Just a moment"</td><td>You received the challenge, not the page</td><td>Client cannot run the JavaScript challenge</td><td>Use a browser tier. Always inspect the body, never trust the status alone.</td></tr>
+        <tr><td class="code">200 + odd content</td><td>Possibly an AI Labyrinth decoy page</td><td>You were judged a bot and followed a hidden link</td><td>Validate content against known pages; do not follow hidden or nofollow links.</td></tr>
+        <tr><td class="code">403</td><td>Forbidden: a block or a challenge</td><td>Fingerprint, headers or IP looked wrong</td><td>Fix TLS and headers, then a stealth browser, then a cleaner IP.</td></tr>
+        <tr><td class="code">429</td><td>Too many requests</td><td>You are going too fast</td><td>Wait. Read <code>Retry-After</code>, slow down, retry the same tier. Do not escalate.</td></tr>
+        <tr><td class="code">503 + cf-mitigated</td><td>Challenge response</td><td>JavaScript challenge required</td><td>A real browser.</td></tr>
+        <tr><td class="code">1003</td><td>Direct IP access not allowed</td><td>You requested the IP instead of the domain</td><td>Use the domain name.</td></tr>
+        <tr><td class="code">1005</td><td>Your network (ASN) is banned</td><td>The site blocks your whole hosting or proxy provider</td><td>Change proxy source, not just the IP.</td></tr>
+        <tr><td class="code">1006 / 1007 / 1008</td><td>Your IP is banned</td><td>IP flagged for abuse</td><td>Clean residential IP.</td></tr>
+        <tr><td class="code">1009</td><td>Your country is blocked</td><td>Geographic rule</td><td>Proxy in an allowed country.</td></tr>
+        <tr><td class="code">1010</td><td>Browser signature banned</td><td>Fingerprint mismatch or automation leak</td><td>Stealth browser; make TLS match the user-agent.</td></tr>
+        <tr><td class="code">1015</td><td>Rate limited</td><td>Too many requests from one IP</td><td>Slow down; spread sessions across IPs.</td></tr>
+        <tr><td class="code">1020</td><td>Firewall rule matched</td><td>A custom rule set by the site owner</td><td>Site-specific. Slow down and clean up the fingerprint.</td></tr>
+        <tr><td class="code">Turnstile loop</td><td>Token keeps failing</td><td>Token in the wrong field, expired, or IP and fingerprint changed</td><td>Put it in <code>cf-turnstile-response</code>, submit quickly, keep the same identity.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="tools" aria-labelledby="h-tools">
+  <div class="eyebrow">Reference</div>
+  <h2 id="h-tools">Which tool handles which layer</h2>
+  <p>Ratings come from what the summarised sources report, not from independent tests. "Part" means it works in some setups or needs help.</p>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Tool</th><th>IP</th><th>TLS + HTTP/2</th><th>Headers</th><th>JS challenge</th><th>Turnstile</th><th>Speed and cost</th></tr></thead>
+      <tbody id="tooltable"></tbody>
+    </table>
+  </div>
+</section>
+
+<section id="glossary" aria-labelledby="h-gloss">
+  <div class="eyebrow">Reference · searchable</div>
+  <h2 id="h-gloss">Glossary</h2>
+  <div class="gtools">
+    <label for="g-search" class="muted" style="font-size:14px">Search terms and definitions</label>
+    <input id="g-search" type="search" placeholder="Try: fingerprint, cookie, proxy" autocomplete="off">
+    <div class="cats" id="g-cats" role="group" aria-label="Filter by category"></div>
+    <div class="count" id="g-count"></div>
+  </div>
+  <div class="gl" id="g-list"></div>
+</section>
+
+</main>
+</div>
+
+<footer>
+  <div>Built from: #1 Medium "Web Scraping Part 5", #2 n8n community thread, #3 Browserless, #4 Reddit r/TechSEO, #5 ZenRows, #6 ScrapingBee, #7 PhantomCrawl on dev.to, #8 Cloudflare Browser Run docs, #9 fastCRW, #10 webclaw. Full summaries are in <code>docs/research/link-summaries.md</code> in the Scraper repo; a copy of this page is in <code>docs/learning/</code>.</div>
+  <div>This primer explains how detection works so you can make informed choices. Check each site's terms of service and the law where you operate before scraping it.</div>
+</footer>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  };
+
+  /* ================= Simulator ================= */
+  const CLIENTS = {
+    requests: { label: "Python requests", tls: "bad", h2: "bad", hdr: "bad", js: "none" },
+    curl: { label: "curl_cffi (Chrome)", tls: "ok", h2: "ok", hdr: "ok", js: "none" },
+    pw: { label: "Headless Playwright", tls: "ok", h2: "ok", hdr: "warn", js: "leak" },
+    stealth: { label: "Stealth browser + solver", tls: "ok", h2: "ok", hdr: "ok", js: "pass" },
+  };
+  const IPS = { dc: "Datacenter", res: "Residential" };
+  const SITES = { risk: "Challenge if suspicious", always: "Always challenge" };
+  const state = { client: "requests", ip: "dc", site: "risk", step: 0 };
+  try {
+    const saved = JSON.parse(store.get("primer-sim") || "null");
+    if (saved && CLIENTS[saved.client] && IPS[saved.ip] && SITES[saved.site]) Object.assign(state, saved, { step: 0 });
+  } catch (e) {}
+
+  function evaluate() {
+    const c = CLIENTS[state.client];
+    const ip = state.ip === "dc" ? "warn" : "ok";
+    const signals = [c.tls, c.h2, c.hdr, ip];
+    const bad = signals.filter((s) => s === "bad").length;
+    const warn = signals.filter((s) => s === "warn").length;
+    const suspicious = bad + warn > 0;
+    const challenged = state.site === "always" || suspicious;
+    let jsRes = "skip", tsRes = "skip", clr = "skip", final;
+    if (challenged) {
+      if (c.js === "none") { jsRes = "bad"; }
+      else if (c.js === "leak") { jsRes = "bad"; }
+      else { jsRes = "ok"; tsRes = "ok"; clr = "ok"; }
+    }
+    if (!challenged) final = "ok";
+    else if (jsRes === "bad") final = "bad";
+    else final = (state.ip === "dc" ? "warn" : "ok");
+    return { ip, bad, warn, suspicious, challenged, jsRes, tsRes, clr, final, c };
+  }
+
+  const STEPS = [
+    { t: "DNS points to Cloudflare", zone: "edge", wire: "in", chk: null,
+      packet: "Lookup: shop.example → 104.x.x.x (a Cloudflare edge address)",
+      text: "The domain name resolves to one of Cloudflare's edge servers, not to the website's own server (the origin). Cloudflare is a reverse proxy: every request lands on its servers first, and only requests it approves are passed on.",
+      res: () => ["ok", "Every client goes through this step. The origin's real address stays hidden. Calling the origin directly mostly fails now, because many origins accept traffic only from Cloudflare."] },
+    { t: "TLS handshake: the ClientHello", zone: "edge", wire: "in", chk: "tls",
+      packet: "ClientHello\n  TLS versions, cipher suites (in order)\n  extensions: SNI, ALPN, supported_groups, ...\n  GREASE values (Chrome adds random ones)\n→ hashed into a JA3 / JA4 fingerprint",
+      text: "Before any web page is requested, the client opens an encrypted connection. Its first message, the ClientHello, lists the encryption options it supports, in an order specific to the software. Cloudflare hashes this into a fingerprint (JA3 or JA4) and compares it with known browsers and with the browser your user-agent will claim.",
+      res: (e) => ({
+        requests: ["bad", "Python's handshake looks nothing like Chrome's. Cloudflare knows it is a script before it reads a single header."],
+        curl: ["ok", "curl_cffi copies Chrome's handshake byte for byte, so the fingerprint matches a real Chrome."],
+        pw: ["ok", "Playwright drives a real Chromium, so the handshake is genuine."],
+        stealth: ["ok", "A real browser engine produces a genuine handshake."],
+      })[state.client] },
+    { t: "HTTP/2 connection settings", zone: "edge", wire: "in", chk: "h2",
+      packet: "ALPN: h2\nSETTINGS: header_table_size, max_concurrent_streams,\n          initial_window_size, ...\nWINDOW_UPDATE, pseudo-header order (:method :authority ...)",
+      text: "Browsers talk to Cloudflare in HTTP/2. At the start of the connection they send SETTINGS values, and each browser uses its own numbers and its own header order. Cloudflare fingerprints these the same way as TLS. Passing TLS but failing HTTP/2 can still get you blocked.",
+      res: () => ({
+        requests: ["bad", "requests only speaks HTTP/1.1. A real Chrome would negotiate HTTP/2 here, so this alone is a strong bot signal."],
+        curl: ["ok", "curl_cffi also copies Chrome's HTTP/2 settings."],
+        pw: ["ok", "Real Chromium, real HTTP/2 settings."],
+        stealth: ["ok", "Real browser, real settings."],
+      })[state.client] },
+    { t: "Request headers", zone: "edge", wire: "in", chk: "hdr",
+      packet: "GET /product/42\nuser-agent: ...\nsec-ch-ua: \"Chromium\";v=\"...\"   (Client Hints)\nsec-ch-ua-mobile: ?0\nsec-ch-ua-platform: \"Windows\"\naccept-language: en-US,en;q=0.9",
+      text: "Now the actual request is sent. Cloudflare checks the user-agent, the Client Hints that Chromium browsers add, which headers are present, and their order. Everything must agree with the fingerprint from the previous two steps. Firefox, for example, never sends Client Hints, so a Firefox user-agent with them is impossible.",
+      res: () => ({
+        requests: ["bad", "Default user-agent is python-requests/2.x, Client Hints are missing, and the order is wrong. Setting a Chrome user-agent would only add a contradiction with the handshake."],
+        curl: ["ok", "Browser-like headers in Chrome's order, matching the impersonated handshake."],
+        pw: ["warn", "Headless Chromium announces itself as HeadlessChrome in the user-agent unless patched."],
+        stealth: ["ok", "Patched user-agent and a consistent header set."],
+      })[state.client] },
+    { t: "IP reputation", zone: "edge", wire: "in", chk: "ip",
+      packet: "Source IP 203.0.113.7\n  network (ASN): hosting provider / home ISP\n  history: abuse reports, proxy or Tor lists\n  country vs. the site's allowed regions",
+      text: "Every address has a reputation. Cloud and VPN ranges are known and score poorly. Home (residential) and mobile addresses look like ordinary visitors. Cloudflare also checks the country against the site's rules and can ban a whole provider network (error 1005).",
+      res: () => state.ip === "dc"
+        ? ["warn", "Datacenter IPs are cheap and fast but carry a poor reputation by default. On their own they usually trigger a challenge rather than a block."]
+        : ["ok", "A residential IP looks like a normal home visitor. It helps only if the layers before it also look right."] },
+    { t: "Bot score and decision", zone: "edge", wire: null, chk: "score",
+      packet: "",
+      text: "Cloudflare combines everything so far into a bot score from 1 (certainly a bot) to 99 (certainly human), plus per-site machine-learning models trained on that site's real visitors. The site owner's settings decide what happens next: let the request through, show a challenge, or block it.",
+      res: (e) => {
+        const sig = `${e.bad} strong and ${e.warn} weak warning signals so far.`;
+        if (!e.challenged) return ["ok", sig + " Score looks human and the site only challenges suspicious traffic, so the request goes straight to the origin. No challenge at all."];
+        if (!e.suspicious) return ["warn", sig + " The request looks human, but this site challenges every visitor, so a challenge is served anyway."];
+        return [e.bad ? "bad" : "warn", sig + " The score is low enough that Cloudflare serves a challenge page instead of the content."];
+      } },
+    { t: "Challenge page runs JavaScript", zone: "client", wire: "out", chk: "chal",
+      packet: "HTTP 403\n<title>Just a moment...</title>\n<script> window._cf_chl_opt = { cType: 'managed', cRay: '...' } <\/script>\n→ loads an obfuscated script that inspects the browser",
+      text: "Instead of the page, the client gets a challenge page. Its script must run in a real browser. It checks for automation (navigator.webdriver), draws hidden images to fingerprint the graphics stack (canvas), reads fonts, timezone and plugins, measures timing, and looks for emulated environments. Then it posts the results back.",
+      res: (e) => {
+        if (!e.challenged) return ["skip", "Not reached: no challenge was served."];
+        return ({
+          requests: ["bad", "requests cannot run JavaScript. It just holds the challenge HTML. Stuck here."],
+          curl: ["bad", "curl_cffi has the right fingerprint but no JavaScript engine. Stuck here."],
+          pw: ["bad", "The script runs, but finds navigator.webdriver = true and other headless traces. The challenge fails or loops."],
+          stealth: ["ok", "The stealth browser hides automation traces and the script finishes normally."],
+        })[state.client];
+      } },
+    { t: "Turnstile check", zone: "client", wire: "out", chk: "chal",
+      packet: "Turnstile widget (managed)\n  invisible check or 'Verify you are human' checkbox\n  → token in field cf-turnstile-response",
+      text: "Some challenges include Turnstile, Cloudflare's replacement for image CAPTCHAs. Usually it is invisible. On riskier visits it shows a checkbox. It produces a short-lived token. Sites can run it on every visit (always-on) or only when traffic looks suspicious.",
+      res: (e) => {
+        if (!e.challenged) return ["skip", "Not reached: no challenge was served."];
+        if (e.jsRes === "bad") return ["skip", "Not reached: the client failed the previous stage."];
+        return ["ok", "A solver (here Scrapling's solve_cloudflare, or a paid CAPTCHA service) completes the widget and the token is accepted."];
+      } },
+    { t: "cf_clearance cookie", zone: "client", wire: "out", chk: "chal",
+      packet: "set-cookie: cf_clearance=...; Max-Age≈1800\n  valid only with the same IP and browser identity",
+      text: "After a passed challenge, Cloudflare sets the cf_clearance cookie, valid about 30 minutes by default. It is tied to the IP address and browser fingerprint that earned it. Reusing it from the same identity skips the challenge on later pages; using it from a different IP or client gets you challenged again.",
+      res: (e) => {
+        if (!e.challenged) return ["skip", "Not needed: the request passed without a challenge."];
+        if (e.jsRes === "bad") return ["skip", "Not reached."];
+        return ["ok", "Cookie issued. Keep it with this IP and user-agent to avoid solving again for every page."];
+      } },
+    { t: "Origin page, then your own check", zone: "origin", wire: "back", chk: null,
+      packet: "HTTP 200\n<html> ... the real content ... </html>\n→ check: real page? complete? not a decoy?",
+      text: "Cloudflare passes the request to the origin and returns its page. You still have to check what you got: a 200 can be a challenge page, a page whose content loads later through JavaScript, or an AI Labyrinth decoy that Cloudflare serves to suspected bots.",
+      res: (e) => {
+        if (e.final === "bad") return ["bad", "Never reached. The client was stopped at the challenge."];
+        if (e.final === "warn") return ["warn", "You get the page this time. On strict sites a datacenter IP can still be blocked or re-challenged later, even after a solve."];
+        return ["ok", "You get the real page. Validate it before storing it."];
+      } },
+  ];
+
+  // In-depth notes per stage, aligned with STEPS by index.
+  const DEEP = [
+    { happens: "Your scraper asks DNS for the domain's address. For a site behind Cloudflare the answer is a Cloudflare edge address (common ranges start with 104.16 to 104.31 or 172.64 to 172.71), announced from hundreds of data centres. Your connection lands at the nearest one. The encrypted connection ends at Cloudflare, and Cloudflare opens a separate connection of its own to the site's real server.",
+      learns: "Only that an IP address is connecting. All the real judging happens in the next stages.",
+      wrong: "Trying to skip Cloudflare by finding the origin server's real IP. Requesting a Cloudflare address without the domain name gives error 1003, and more and more origins use Cloudflare Tunnel or Authenticated Origin Pulls, so they refuse any connection that did not come through Cloudflare.",
+      fix: "Nothing to fix here. Use it as a diagnosis: a `cf-ray` response header or `server: cloudflare` confirms the site is behind Cloudflare. A 403 without them is some other filter, possibly just a user-agent check.",
+      yours: "Your scraper always goes through Cloudflare by the domain name, which is correct. The v3 design adds recording `cf-ray` so failures say whether Cloudflare was involved." },
+    { happens: "After the TCP connection opens, the client sends a ClientHello in plain text. It lists the TLS versions, the cipher suites in preference order, and extensions: SNI (the site name), ALPN (which HTTP versions it speaks), supported curves, signature algorithms and key shares. Chrome adds GREASE (random dummy values) and since Chrome 110 shuffles the extension order on every connection.",
+      learns: "Which TLS library built the message: OpenSSL in Python, Go's crypto/tls, BoringSSL in Chrome, NSS in Firefox. Cloudflare hashes the fields into JA3, or JA4, which sorts the extensions so Chrome's shuffling does not change the hash. It then checks the result against the browser your user-agent will claim in stage 4.",
+      wrong: "Python requests, httpx, Go and Node clients have handshakes no browser produces, and no GREASE. Changing the user-agent header does not touch any of this, so a Chrome user-agent on a Python handshake becomes an impossible combination.",
+      fix: "Use a client that copies a browser's ClientHello: curl_cffi (Python, built on curl-impersonate), utls (Go), tls-client, primp. Or use a real browser engine, which produces a genuine one.",
+      yours: "Tier 0 uses Scrapling's Fetcher with curl_cffi and `impersonate=\"chrome\"`. Tiers 1 and 2 run real Chromium. This layer is covered." },
+    { happens: "ALPN in the handshake picked HTTP/2. The client now sends the HTTP/2 preface, then a SETTINGS frame, a WINDOW_UPDATE and the first HEADERS frame. Chrome sends values such as a header table size of 65,536, push disabled, an initial window of 6,291,456 bytes and a header list limit of 262,144, then raises the connection window by about 15 MB. It orders the pseudo-headers :method, :authority, :scheme, :path. Firefox uses different numbers and the order :method, :path, :authority, :scheme.",
+      learns: "A second fingerprint of the HTTP stack, often written as one string of these values (the Akamai format). Cloudflare checks it alongside the TLS fingerprint. Passing one and failing the other still looks wrong.",
+      wrong: "Python requests does not speak HTTP/2 at all; it stays on HTTP/1.1, which no current Chrome would use with Cloudflare. httpx and Go's default client speak HTTP/2 with their own settings, which match no browser.",
+      fix: "The same tools as stage 2. curl_cffi and utls copy the browser's HTTP/2 settings along with the handshake. Real browsers send their real values.",
+      yours: "Covered by tier 0 (curl_cffi) and the browser tiers." },
+    { happens: "The first real request goes out. A Chrome navigation sends, in a fixed order: sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, upgrade-insecure-requests, user-agent, accept, the sec-fetch-site, -mode, -user and -dest headers, accept-encoding (gzip, deflate, br, zstd), accept-language and priority. The values depend on each other: the version in sec-ch-ua must equal the version in the user-agent, and the sec-fetch headers must describe a normal page visit.",
+      learns: "Which browser and version you claim, and whether that claim fits stages 2 and 3. Firefox never sends sec-ch-ua headers, so a Firefox user-agent with them is impossible. So is Chrome 144 claimed over a handshake without GREASE.",
+      wrong: "The python-requests/2.x default user-agent. Headers copied from a browser once and never updated, so the version goes stale. Headers in random or alphabetical order. HeadlessChrome in the user-agent. Rotating user-agents across browsers while the handshake stays the same.",
+      fix: "Let the impersonation library or the browser generate the whole header set, and do not add your own headers that contradict it. Keep one browser identity per site rather than random rotation.",
+      yours: "Tier 0 sets `stealthy_headers=True`, so curl_cffi generates Chrome's headers. Tier 1's StealthyFetcher generates a matching user-agent and sends a Google referrer. Locale and timezone are not yet matched to the proxy's country." },
+    { happens: "Cloudflare looks up the source IP: which network owns it (its ASN), what kind of network it is (cloud host, home internet provider, mobile carrier), its history across the whole Cloudflare network, which carries about a fifth of web traffic, whether it is on proxy, VPN or Tor lists, and its country compared with the site's rules. It also counts how fast this IP is sending requests.",
+      learns: "How much to trust the address before anything else is weighed. Cloud and VPN ranges start low. Home and mobile addresses start high, because many real people share them.",
+      wrong: "Scraping from a cloud server. Free or shared proxies that others have already burned. Rotating to a new IP on every request, including in the middle of a challenge, which resets the trust you had built. Sending too fast from one address.",
+      fix: "Residential or mobile proxies, kept sticky for a whole session, in the same country as the browser's locale and timezone. Proxies only help once stages 2 to 4 are right. The matching errors are 1005 (whole network banned), 1006 to 1008 (IP banned), 1009 (country blocked) and 1015 (rate limited).",
+      yours: "`SCRAPER_PROXIES` rotates a pool for tiers 0 and 1 without stickiness. Tier 3 brings its own residential IPs. Sticky, country-matched proxies are phase 3 of the v3 design." },
+    { happens: "Cloudflare combines everything: fingerprints, headers, IP data, known bad patterns, machine-learning models (since 2025 including models trained on each site's own traffic) and behaviour across your recent requests. On Enterprise plans this produces a bot score from 1 to 99; free and mid-tier plans use the simpler Bot Fight Mode and Super Bot Fight Mode. The site owner's rules then pick an action: allow, run a managed or JavaScript challenge, block, or rate-limit. In I'm Under Attack mode, everyone is challenged.",
+      learns: "This is the verdict stage. It repeats on every request, so a good first request does not guarantee the next one.",
+      wrong: "Expecting one setup to work on every site. The per-site models and each owner's rules mean the same scraper can pass on one Cloudflare site and fail on another at the same security level.",
+      fix: "You never see the score. Infer it from the response: the real page means allowed, a 'Just a moment' page means challenged, a 1xxx error page means blocked, and 429 or 1015 means rate-limited. Keep stages 2 to 5 consistent to keep the score high, and remember per site which approach worked.",
+      yours: "Tier memory records the winning tier per domain and re-checks cheaper tiers 5 percent of the time. The gate in `detect.py` tells challenge pages from real ones." },
+    { happens: "Instead of the content you receive an interstitial, usually with status 403 or 503 and the title 'Just a moment...'. It sets `window._cf_chl_opt` (challenge type, Ray ID, hashes) and loads an obfuscated script from /cdn-cgi/challenge-platform/. The script collects navigator properties, the webdriver flag, plugins, languages, screen size, timezone, a canvas and WebGL fingerprint, fonts and timing. It looks for automation leftovers (Selenium and PhantomJS globals) and for fake environments (a Node.js process object, functions whose source has been patched). It encrypts the results, posts them back, receives an encrypted second-stage script keyed to the Ray ID, runs that too, and may move on to Turnstile. ZenRows reports that the keys rotate about every 30 minutes.",
+      learns: "Whether a real, unmodified-looking browser is present, with real graphics, real fonts and human timing.",
+      wrong: "Clients with no JavaScript engine (requests, curl_cffi) only hold the challenge HTML. Plain headless browsers fail on webdriver = true, HeadlessChrome, a missing window.chrome object and no graphics card. Running the script in JSDOM is detected. Old stealth plugins patch properties with JavaScript, and those patches are visible through function source checks. Blocking images or CSS to save bandwidth also breaks the checks.",
+      fix: "A stealth browser patched at the driver or engine level (Patchright, Camoufox) rather than with in-page JavaScript, or a real installed Chrome, optionally with a visible window. Let it load every resource. Non-interactive challenges then clear by themselves in a few seconds.",
+      yours: "Tier 1 is Scrapling's StealthyFetcher on Patchright Chromium. The lesson below explains how it hides itself." },
+    { happens: "Turnstile runs in an iframe served from challenges.cloudflare.com. It comes as non-interactive (no click, only checks), managed (Cloudflare decides whether to show a 'Verify you are human' checkbox) or invisible, either as a full-page interstitial or embedded in a form such as a login. It runs its own checks plus, if shown, the click, and writes a token into a hidden field named `cf-turnstile-response`. Cloudflare's documentation says tokens are valid for 300 seconds and can be used once.",
+      learns: "Whether the interaction looks human: mouse path, timing of the press, and the same environment checks as stage 7. The click is the easy part; what it is judged on is everything around it.",
+      wrong: "Clicking from a plain headless browser: the click is scored as a bot and the widget loops. Letting the token expire, putting it in the wrong field, or submitting it from a different IP or browser than the one that solved it.",
+      fix: "A stealth browser plus a solver that clicks like a person, such as Scrapling's `solve_cloudflare`. Or a paid service (2Captcha, CapSolver) that returns a token for the site key in 5 to 15 seconds for a fee, which only helps if the rest of your session already looks clean.",
+      yours: "Tier 1 calls Scrapling with `solve_cloudflare=True`. In today's test it detected a managed Turnstile and solved it in about 4 seconds. Tier 3 (Browser Use, paid) has its own CAPTCHA solving." },
+    { happens: "When the challenge passes, the last request returns a Set-Cookie header for `cf_clearance`: HttpOnly, Secure and scoped to the site. Its lifetime comes from the site's Challenge Passage setting, 30 minutes by default, and the owner can change it. Every later request that carries the cookie skips the challenge, as long as Cloudflare still considers it the same visitor.",
+      learns: "That this visitor has passed, until the cookie expires. According to the sources, the pass is tied to the IP and browser fingerprint that earned it.",
+      wrong: "Starting a new browser for every page, which throws the cookie away and solves again each time. Moving the cookie to a different IP or a different client, which gets re-challenged. Sharing one cookie across many parallel sessions, which ZenRows says can get the whole batch blocked.",
+      fix: "Keep one browser session or profile per site and reuse it for the cookie's lifetime, with the same sticky IP. Optionally hand the cookie to a fast HTTP client with the same IP, a matching user-agent and the same Chrome version in its fingerprint, and fall back to the browser if it is rejected.",
+      yours: "Not reused yet: each tier 1 fetch starts a fresh browser. The session vault in phase 4 of the v3 design adds this." },
+    { happens: "Cloudflare forwards the request to the origin, or answers from its cache, and returns the response. For many modern sites the HTML is only a shell, and the content arrives later through XHR or fetch requests, or when you scroll.",
+      learns: "Nothing more. From here on, the checks are yours.",
+      wrong: "Treating any 200 as success. It can be a challenge page, an empty app shell, a page missing its lazily loaded parts (Reddit comments, for example), or an AI Labyrinth decoy: AI-written pages that Cloudflare serves to suspected bots through hidden links.",
+      fix: "Check before storing: no challenge markers (`cf_chl_opt`, the 'Just a moment' title), enough visible text, the parts you expected, and the page belongs to the site (in the sitemap, reached through a visible link). For app shells, read embedded data such as `__NEXT_DATA__` or JSON-LD before starting a browser.",
+      yours: "The gate rejects challenge pages and pages with under 100 characters of visible text, then markitdown converts the page to Markdown and the winning tier is remembered. It cannot yet tell a page that is complete from one still missing lazy content; the v3 design adds pinned tiers and embedded-data reading for that." },
+  ];
+  const fmt = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+
+  const svg = $("journey-svg");
+  const NS = "http://www.w3.org/2000/svg";
+  const mk = (tag, attrs, parent) => { const el = document.createElementNS(NS, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); if (parent) parent.appendChild(el); return el; };
+  const tx = (p, x, y, s, cls, anchor) => { const t = mk("text", { x, y, class: cls, "text-anchor": anchor || "start" }, p); t.textContent = s; return t; };
+  const defs = mk("defs", {}, svg);
+  const mrk = mk("marker", { id: "ah", viewBox: "0 0 10 10", refX: "8", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse" }, defs);
+  mk("path", { d: "M0,0 L10,5 L0,10 z", class: "arrowfill" }, mrk);
+  const Z = {
+    client: mk("rect", { x: 14, y: 70, width: 190, height: 190, rx: 10, class: "z" }, svg),
+    edge: mk("rect", { x: 290, y: 20, width: 330, height: 290, rx: 10, class: "z" }, svg),
+    origin: mk("rect", { x: 700, y: 70, width: 186, height: 190, rx: 10, class: "z" }, svg),
+  };
+  tx(svg, 109, 104, "Your scraper", "zt", "middle");
+  const clientName = tx(svg, 109, 126, "", "zs", "middle");
+  tx(svg, 455, 50, "Cloudflare edge", "zt", "middle");
+  tx(svg, 455, 70, "reverse proxy in front of the site", "zs", "middle");
+  tx(svg, 793, 104, "Origin server", "zt", "middle");
+  tx(svg, 793, 126, "the website itself", "zs", "middle");
+  const CHK = [["tls", "TLS fingerprint"], ["h2", "HTTP/2 fingerprint"], ["hdr", "Header coherence"], ["ip", "IP reputation"], ["score", "Bot score + decision"], ["chal", "Challenge + Turnstile"]];
+  const chkEls = {};
+  CHK.forEach(([k, label], i) => {
+    const y = 88 + i * 36;
+    const r = mk("rect", { x: 312, y, width: 286, height: 28, rx: 5, class: "chk" }, svg);
+    const d = mk("circle", { cx: 330, cy: y + 14, r: 6, class: "dot-skip" }, svg);
+    tx(svg, 346, y + 18.5, label, "chk-t");
+    chkEls[k] = { r, d };
+  });
+  const cookieIcon = tx(svg, 109, 238, "", "zs", "middle");
+  const wires = {
+    in: mk("path", { d: "M204 150 H288", class: "wire", "marker-end": "url(#ah)" }, svg),
+    out: mk("path", { d: "M290 200 H206", class: "wire", "marker-end": "url(#ah)" }, svg),
+    pass: mk("path", { d: "M620 150 H698", class: "wire", "marker-end": "url(#ah)" }, svg),
+    back: mk("path", { d: "M700 200 H622", class: "wire", "marker-end": "url(#ah)" }, svg),
+  };
+  const pkLabel = tx(svg, 246, 140, "", "pk", "middle");
+  const pkLabel2 = tx(svg, 660, 140, "", "pk", "middle");
+
+  function segs(id, map, key) {
+    const box = $(id);
+    box.innerHTML = "";
+    Object.entries(map).forEach(([k, v]) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.id = id + "-" + k;
+      b.textContent = typeof v === "string" ? v : v.label;
+      b.setAttribute("aria-pressed", String(state[key] === k));
+      b.addEventListener("click", () => { state[key] = k; store.set("primer-sim", JSON.stringify({ client: state.client, ip: state.ip, site: state.site })); renderSim(); });
+      box.appendChild(b);
+    });
+  }
+
+  const STAT = { ok: "pass", warn: "suspect", bad: "fail", skip: "not reached" };
+
+  function renderSim() {
+    segs("c-client", CLIENTS, "client");
+    segs("c-ip", IPS, "ip");
+    segs("c-site", SITES, "site");
+    const e = evaluate();
+    const results = STEPS.map((s) => s.res(e));
+    // verdict
+    const v = $("verdict");
+    v.className = "verdict " + e.final;
+    const vt = e.final === "ok" ? (e.challenged ? "Gets the page after solving the challenge" : "Gets the page without any challenge")
+      : e.final === "warn" ? "Gets the page, but on shaky ground" : "Stopped at the challenge page";
+    const vd = e.final === "bad" ? "The client cannot complete Cloudflare's JavaScript challenge. Fixing the fingerprint is not enough once a challenge is served."
+      : e.final === "warn" ? "The challenge was solved, but a datacenter IP keeps the risk score high. Strict sites may block or re-challenge later pages."
+      : e.challenged ? "A real, patched browser passed the challenge and earned cf_clearance. Reuse it for later pages." : "Fingerprint, headers and IP all looked like a normal visitor, and this site only challenges suspicious traffic.";
+    v.innerHTML = `<strong>${esc(vt)}</strong><span>${esc(vd)}</span>`;
+    // trail
+    const trail = $("trail");
+    trail.innerHTML = "";
+    STEPS.forEach((s, i) => {
+      const li = document.createElement("li");
+      const b = document.createElement("button");
+      b.type = "button";
+      if (i === state.step) b.setAttribute("aria-current", "step");
+      const st = results[i][0];
+      b.innerHTML = `<span class="n">${String(i + 1).padStart(2, "0")}</span><span>${esc(s.t)}</span><span class="badge st-${st}">${STAT[st]}</span>`;
+      b.addEventListener("click", () => { state.step = i; renderSim(); });
+      li.appendChild(b); trail.appendChild(li);
+    });
+    // svg state
+    const s = STEPS[state.step];
+    const r = results[state.step];
+    clientName.textContent = CLIENTS[state.client].label;
+    for (const k in Z) Z[k].classList.toggle("on", s.zone === k);
+    const map = { tls: CLIENTS[state.client].tls, h2: CLIENTS[state.client].h2, hdr: CLIENTS[state.client].hdr, ip: e.ip,
+      score: e.challenged ? (e.bad ? "bad" : "warn") : "ok", chal: e.challenged ? (e.jsRes === "bad" ? "bad" : "ok") : "skip" };
+    const reached = (k) => { const idx = { tls: 1, h2: 2, hdr: 3, ip: 4, score: 5, chal: 6 }[k]; return state.step >= idx; };
+    for (const k in chkEls) {
+      chkEls[k].r.classList.toggle("on", s.chk === k);
+      chkEls[k].d.setAttribute("class", reached(k) ? "dot-" + map[k] : "dot-skip");
+    }
+    for (const k in wires) wires[k].classList.remove("on");
+    pkLabel.textContent = ""; pkLabel2.textContent = "";
+    if (s.wire === "in") { wires.in.classList.add("on"); pkLabel.textContent = ["", "ClientHello", "SETTINGS", "GET + headers", "from IP"][state.step] || "request"; }
+    if (s.wire === "out" && r[0] !== "skip") { wires.out.classList.add("on"); pkLabel.textContent = state.step === 6 ? "challenge" : state.step === 7 ? "Turnstile" : "cookie"; }
+    if (s.wire === "back" && r[0] !== "bad") { wires.pass.classList.add("on"); wires.back.classList.add("on"); pkLabel2.textContent = "page"; }
+    if (state.step === 0) { wires.in.classList.add("on"); pkLabel.textContent = "DNS"; }
+    cookieIcon.textContent = e.clr === "ok" && state.step >= 8 ? "holds cf_clearance" : "";
+    // step card
+    const card = $("stepcard");
+    card.innerHTML = `<div class="eyebrow">Stage ${state.step + 1} of ${STEPS.length}</div>
+      <h3>${esc(s.t)}</h3>
+      <p>${esc(s.text)}</p>
+      ${s.packet ? `<div class="packet">${esc(s.packet)}</div>` : ""}
+      <div class="verdict ${r[0] === "skip" ? "" : r[0]}"><strong class="st-${r[0]}">${esc(CLIENTS[state.client].label)}: ${STAT[r[0]]}</strong><span>${esc(r[1])}</span></div>
+      <div class="navrow"><button class="btn" type="button" id="sim-prev" ${state.step === 0 ? "disabled" : ""}>Previous stage</button><button class="btn primary" type="button" id="sim-next" ${state.step === STEPS.length - 1 ? "disabled" : ""}>Next stage</button></div>
+      <div class="deep">
+        <div><h4>What happens, in detail</h4><p>${fmt(DEEP[state.step].happens)}</p></div>
+        <div><h4>What Cloudflare learns</h4><p>${fmt(DEEP[state.step].learns)}</p></div>
+        <div><h4>Where scrapers go wrong</h4><p>${fmt(DEEP[state.step].wrong)}</p></div>
+        <div><h4>How it is handled</h4><p>${fmt(DEEP[state.step].fix)}</p></div>
+        <div class="yours"><h4>In your scraper</h4><p>${fmt(DEEP[state.step].yours)}</p></div>
+      </div>`;
+    $("sim-prev").onclick = () => { state.step = Math.max(0, state.step - 1); renderSim(); };
+    $("sim-next").onclick = () => { state.step = Math.min(STEPS.length - 1, state.step + 1); renderSim(); };
+  }
+  renderSim();
+
+  /* ================= Tool table ================= */
+  const Y = '<span class="y">yes</span>', P = '<span class="p">part</span>', N = '<span class="n">no</span>';
+  const TOOLS = [
+    ["Python requests, axios, plain curl", N, N, N, N, N, "Fast, free. Fails at the first layer."],
+    ["curl_cffi, utls, curl-impersonate", N, Y, Y, N, N, "Fast, free. Your tier 0."],
+    ["Playwright or Puppeteer, unmodified", N, Y, P, P, N, "Seconds per page. Leaks webdriver and HeadlessChrome."],
+    ["puppeteer-extra stealth plugin", N, Y, Y, P, N, "Unchanged since 2023; Cloudflare detects its patches."],
+    ["SeleniumBase UC mode", N, Y, Y, Y, P, "Turnstile click needs a visible window. Hard to scale."],
+    ["Camoufox (patched Firefox)", N, Y, Y, Y, P, "Highest open-source success; slowest. First solve by hand."],
+    ["Scrapling StealthyFetcher", N, Y, Y, Y, Y, "Your tier 1, with solve_cloudflare. About 10 to 16 s."],
+    ["FlareSolverr, Byparr", N, Y, Y, Y, P, "Self-hosted solver proxies. Return HTML and cookies."],
+    ["2Captcha, CapSolver", N, N, N, N, Y, "Token only. 5 to 15 s and a fee per solve."],
+    ["Residential or mobile proxies", Y, N, N, N, N, "Paid per GB. Fixes the IP layer only."],
+    ["Scraping APIs (ZenRows, ScrapingBee, Firecrawl, Browserless)", Y, Y, Y, Y, P, "Per-request price. Your tier 4 is Firecrawl."],
+    ["Browser Use cloud agent", Y, Y, Y, Y, Y, "Per run; capped at $0.50 in your config. Your tier 3."],
+  ];
+  $("tooltable").innerHTML = TOOLS.map((r) => `<tr><td><b>${esc(r[0])}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${esc(r[6])}</td></tr>`).join("")
+    + `<tr><td><b>Cloudflare Browser Run</b></td><td colspan="5"><span class="p">by design</span> Always identifies itself as a bot. A renderer for sites that allow bots, not a bypass.</td><td>Cloudflare's own product (#8).</td></tr>`;
+
+  /* ================= Glossary ================= */
+  const G = [
+    // Network and protocol
+    ["HTTP status code", "Network", "The three-digit result of a request: 200 OK, 403 Forbidden, 429 Too Many Requests, 503 Service Unavailable.", "Challenge pages often arrive as 403 or 503, but a 200 can still be a challenge or decoy page.", ["Challenge page", "AI Labyrinth"]],
+    ["TLS", "Network", "Transport Layer Security, the encryption under HTTPS. A connection starts with a handshake before any web request is sent.", "Cloudflare reads the handshake to tell which software you are using.", ["TLS handshake", "ClientHello"]],
+    ["TLS handshake", "Network", "The opening exchange in which client and server agree how to encrypt the connection.", "It is the first thing Cloudflare sees, before headers or cookies.", ["ClientHello", "JA3 / JA4"]],
+    ["ClientHello", "Network", "The client's first handshake message: TLS versions, cipher suites, extensions and curves, in an order specific to the software.", "The raw material for the JA3 and JA4 fingerprints.", ["Cipher suite", "TLS extension", "GREASE"]],
+    ["Cipher suite", "Network", "A named set of encryption algorithms the client offers. Each library offers its own list in its own order.", "List and order are part of your fingerprint.", ["ClientHello"]],
+    ["TLS extension", "Network", "Optional features announced in the ClientHello, such as SNI (the site name) and ALPN (the HTTP version).", "Which extensions appear, and in what order, identifies the client.", ["ALPN", "ClientHello"]],
+    ["GREASE", "Network", "Random dummy values Chrome inserts into its ClientHello so servers learn to ignore unknown values.", "Claiming to be Chrome without GREASE is an impossible combination that Cloudflare flags.", ["JA3 / JA4"]],
+    ["JA3 / JA4", "Network", "Methods that hash the ClientHello fields into a short fingerprint string.", "Cloudflare compares it with known browsers and with the user-agent you claim.", ["Fingerprint consistency", "curl_cffi"]],
+    ["ALPN", "Network", "A TLS extension in which client and server agree on the HTTP version, such as h2 for HTTP/2.", "Python requests offers only HTTP/1.1, which no modern Chrome would use here.", ["HTTP/2"]],
+    ["HTTP/2", "Network", "The binary, multiplexed version of HTTP that browsers use. The connection opens with SETTINGS frames.", "Its opening values form a second fingerprint next to TLS.", ["SETTINGS frame"]],
+    ["SETTINGS frame", "Network", "The first HTTP/2 message, carrying values like header table size, stream limits and window size.", "Each browser uses its own values; library defaults match no browser.", ["HTTP/2", "JA3 / JA4"]],
+    ["User-Agent", "Network", "The header naming the browser and operating system.", "python-requests/2.x or HeadlessChrome is flagged instantly, and the user-agent must match the TLS fingerprint.", ["Client Hints", "Fingerprint consistency"]],
+    ["Client Hints", "Network", "Newer headers (sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform) that Chromium browsers send.", "Firefox never sends them, so Client Hints with a Firefox user-agent are a giveaway.", ["User-Agent", "Header order"]],
+    ["Header order", "Network", "The sequence in which headers are sent. Each browser has a fixed order.", "Libraries that send headers in random or alphabetical order look automated.", ["Client Hints"]],
+    ["Cookie", "Network", "A small value a site stores in the client, which the client sends back on later requests.", "cf_clearance is a cookie; losing it means solving the challenge again.", ["cf_clearance", "Session"]],
+    ["Session", "Network", "A run of requests sharing cookies, IP and identity.", "Cloudflare scores consistency across a session; changing IP mid-challenge resets trust.", ["Sticky session"]],
+    // Cloudflare
+    ["Cloudflare", "Cloudflare", "A network and security company in front of roughly 20 percent of websites (over 24 million).", "The most common anti-bot system scrapers meet.", ["Reverse proxy", "Bot Management"]],
+    ["Reverse proxy", "Cloudflare", "A server that sits in front of a website and receives all its traffic first.", "Cloudflare can inspect and block every request before the site sees it.", ["Origin server", "Edge"]],
+    ["Edge", "Cloudflare", "Cloudflare's worldwide servers that answer visitors close to where they are.", "All bot checks run here.", ["Reverse proxy"]],
+    ["Origin server", "Cloudflare", "The website's own server behind Cloudflare.", "Its address is hidden; going around Cloudflare to reach it rarely works now.", ["Authenticated Origin Pulls"]],
+    ["WAF", "Cloudflare", "Web Application Firewall: rules that block attacks. Site owners can add their own.", "Custom WAF rules produce error 1020 and differ from site to site.", ["Error 1xxx"]],
+    ["Bot Management", "Cloudflare", "Cloudflare's bot-detection product. It gives each request a bot score.", "The Enterprise tier adds detailed scores and JA3/JA4 checks.", ["Bot score"]],
+    ["Bot score", "Cloudflare", "A number from 1 (certainly a bot) to 99 (certainly human) attached to each request.", "Low scores trigger challenges or blocks, depending on the site's settings.", ["Per-site ML models"]],
+    ["Verified bots", "Cloudflare", "Known good crawlers such as Googlebot that Cloudflare lets through after checking their IP ranges.", "This is why faking a Googlebot user-agent fails.", ["IP reputation"]],
+    ["cf-ray", "Cloudflare", "A response header with a request ID, present on every Cloudflare response.", "The quickest way to confirm a site is really behind Cloudflare.", ["Cloudflare"]],
+    ["Challenge page", "Cloudflare", "The interstitial \"Just a moment...\" page served instead of content while checks run. Also called the waiting room.", "If your scraper stores this, you have stored nothing useful.", ["JS challenge", "cf_chl_opt"]],
+    ["I'm Under Attack mode", "Cloudflare", "A site setting that challenges every visitor with a JavaScript check of about five seconds.", "The hardest common setting; behaviour counts heavily.", ["JS challenge"]],
+    ["JS challenge", "Cloudflare", "A script the browser must run that inspects the environment and posts results back.", "Without a real JavaScript engine you cannot pass it.", ["Headless browser", "navigator.webdriver"]],
+    ["Managed challenge", "Cloudflare", "Cloudflare picks the challenge per visitor: invisible for low risk, a Turnstile widget for higher risk.", "The same site can treat two of your requests differently.", ["Turnstile"]],
+    ["Turnstile", "Cloudflare", "Cloudflare's replacement for image CAPTCHAs. Usually invisible, sometimes a checkbox. Produces a short-lived token.", "Always-on Turnstile needs a solver or cookie reuse; risk-triggered Turnstile can often be avoided with a clean identity.", ["cf_clearance", "CAPTCHA solver"]],
+    ["cf_clearance", "Cloudflare", "The cookie set after a passed challenge, valid about 30 minutes by default.", "Bound to the IP and browser fingerprint that earned it. Reuse it only with the same identity.", ["Session", "Sticky session"]],
+    ["cf_chl_opt", "Cloudflare", "A JavaScript object (window._cf_chl_opt) present on Cloudflare challenge pages.", "A reliable sign that a response is a challenge, not the page.", ["Challenge page"]],
+    ["cf-mitigated", "Cloudflare", "A response header set to \"challenge\" on challenge responses.", "Browser tools may keep reporting it after a solve, so check the page body too.", ["Challenge page"]],
+    ["Per-site ML models", "Cloudflare", "Since 2025, models trained on each protected site's own legitimate traffic.", "A setup that works on one site can fail on another at the same security level.", ["Bot score"]],
+    ["AI Labyrinth", "Cloudflare", "A honeypot that feeds suspected bots AI-written pages with status 200, reached through hidden links.", "Your scraper can collect plausible but fake data for hours. Validate content.", ["HTTP status code"]],
+    ["Authenticated Origin Pulls", "Cloudflare", "A setup where the origin accepts only connections carrying Cloudflare's certificate. Cloudflare Tunnel similarly hides the origin.", "Why calling the origin server directly mostly fails.", ["Origin server"]],
+    ["Error 1xxx", "Cloudflare", "Cloudflare's own error codes, shown in the page body: 1005 network banned, 1009 country blocked, 1010 browser signature, 1015 rate limited, 1020 firewall rule.", "Each code points to a different layer; see the decoder table.", ["WAF", "Rate limiting"]],
+    // Browser and automation
+    ["Headless browser", "Browser", "A real browser engine run without a window and controlled by code.", "Runs JavaScript challenges, but leaks automation traces unless patched.", ["Headful", "Stealth browser"]],
+    ["Headful", "Browser", "A browser running with a visible window.", "Some Turnstile flows pass headful when they fail headless; SeleniumBase's click needs it.", ["Headless browser"]],
+    ["CDP", "Browser", "Chrome DevTools Protocol, the interface automation tools use to control Chrome.", "Lets tools inject patches before a page's own scripts run.", ["Playwright / Puppeteer"]],
+    ["Playwright / Puppeteer", "Browser", "Popular libraries that drive real browsers from code.", "Unmodified, they are detected through webdriver and HeadlessChrome.", ["navigator.webdriver"]],
+    ["Selenium / WebDriver", "Browser", "An older automation standard that controls browsers through a driver.", "Sets navigator.webdriver and leaves other traces.", ["Undetected ChromeDriver"]],
+    ["navigator.webdriver", "Browser", "A JavaScript property that is true when a browser is automated.", "The most common single giveaway checked by challenge scripts.", ["Stealth browser"]],
+    ["Browser fingerprint", "Browser", "The combination of screen, fonts, timezone, plugins, graphics card and more that identifies a device type.", "Every part must fit the browser and country you claim.", ["Canvas fingerprinting", "Fingerprint consistency"]],
+    ["Canvas fingerprinting", "Browser", "The page draws a hidden image and hashes the pixels. Results depend on GPU, fonts and anti-aliasing. Cloudflare uses Google's Picasso method.", "Headless Linux without a graphics card stands out.", ["WebGL"]],
+    ["WebGL", "Browser", "The browser's 3D graphics interface; it exposes the graphics card's name.", "Missing or odd values suggest a bot; disabling it is also suspicious.", ["Canvas fingerprinting"]],
+    ["Stealth browser", "Browser", "A browser patched to hide automation signals: webdriver flag, user-agent, missing properties.", "The practical way through JavaScript challenges.", ["Camoufox", "Scrapling", "Stealth plugin"]],
+    ["Stealth plugin", "Browser", "Add-ons such as puppeteer-extra-plugin-stealth that patch leaks from inside the page.", "Unchanged since 2023; Cloudflare now detects these patches.", ["Stealth browser"]],
+    ["Patchright", "Browser", "A modified Playwright that removes automation traces in the driver itself, such as the detectable Runtime.enable call.", "The engine under Scrapling's StealthyFetcher, your tier 1.", ["Stealth browser", "CDP"]],
+    ["Solver", "Browser", "Code that completes a challenge inside a browser. Scrapling's solve_cloudflare waits out non-interactive challenges and clicks the Turnstile checkbox like a person.", "Only works in a stealth browser; in a plain headless one the click is scored as a bot.", ["Turnstile", "Stealth browser"]],
+    ["Turnstile token", "Cloudflare", "The value Turnstile writes into the hidden field cf-turnstile-response after a pass. Valid for 300 seconds and usable once.", "Submit it quickly, from the same browser and IP that earned it.", ["Turnstile", "cf_clearance"]],
+    ["Challenge Passage", "Cloudflare", "The site setting that decides how long cf_clearance stays valid: 30 minutes by default.", "Sets how long one solve can be reused.", ["cf_clearance"]],
+    ["Undetected ChromeDriver", "Browser", "A patched Selenium driver. SeleniumBase's UC mode builds on it and can click Turnstile.", "Works, but the click needs a visible window and breaks with Chrome updates.", ["Headful"]],
+    ["Camoufox", "Browser", "A modified Firefox that spoofs fingerprints inside the engine itself.", "Best open-source success rate in ZenRows' tests (88.6 percent), but slow.", ["Stealth browser"]],
+    ["SeleniumBase", "Browser", "A Python test framework on Selenium. Its UC mode hides the driver while pages load and clicks Turnstile with the real mouse.", "Works, but the click needs a screen and each run opens a browser window.", ["Undetected ChromeDriver", "Headful"]],
+    ["FlareSolverr", "Browser", "A self-hosted server (Docker) that opens a browser, waits out the Cloudflare challenge and returns HTML, cookies and user-agent over a simple HTTP API.", "Usable from any language or no-code tool such as n8n; limited on Turnstile.", ["Byparr", "Stealth browser"]],
+    ["Byparr", "Browser", "A FlareSolverr-style challenge-solving server built on Camoufox.", "Highest success among the solvers ZenRows tested (92.2 percent), slower than FlareSolverr.", ["FlareSolverr", "Camoufox"]],
+    ["Firecrawl", "Infrastructure", "A hosted scraping API: send a URL, get Markdown, HTML or JSON back, fetched with its own browsers and proxies. 1 credit per page; free tier 1,000 credits a month, paid from $19 for 5,000.", "Your tier 4. Adds other IPs and scale without running anything; most of its other features your scraper already has.", ["Scraping API"]],
+    ["Scrapling", "Browser", "The Python library your scraper uses. Fetcher is curl_cffi HTTP (tier 0); StealthyFetcher is stealth Chromium with solve_cloudflare (tier 1).", "Already installed; both tiers come from it.", ["curl_cffi", "Escalation ladder"]],
+    ["Sandbox detection", "Browser", "Checks that catch emulated browsers like JSDOM, for example a Node.js process object or patched function source.", "Why running the challenge outside a real browser fails.", ["JS challenge"]],
+    ["Obfuscation", "Browser", "Deliberately scrambled code. Cloudflare's challenge hides strings, flattens control flow and encrypts its second stage.", "Reverse-engineering it needs a custom AST-based tool, and keys rotate about every 30 minutes.", ["JS challenge"]],
+    // Infrastructure
+    ["curl_cffi", "Infrastructure", "Python access (through CFFI) to curl-impersonate. With impersonate=\"chrome\" it copies a real browser's TLS handshake, HTTP/2 settings and default headers. Version 0.15.0 is installed with Scrapling.", "Passes the network layers at HTTP speed, but cannot run JavaScript. Your tier 0.", ["curl-impersonate", "JA3 / JA4", "utls"]],
+    ["curl-impersonate", "Infrastructure", "A modified curl rebuilt with Chrome's encryption library (BoringSSL) and configured to reproduce specific browser versions on the network.", "The engine inside curl_cffi.", ["curl_cffi", "CFFI"]],
+    ["CFFI", "Infrastructure", "C Foreign Function Interface: the mechanism that lets Python call a library written in C.", "Explains the name curl_cffi: Python calling curl-impersonate.", ["curl_cffi"]],
+    ["Impersonation target", "Infrastructure", "The browser profile curl_cffi copies, such as chrome146, firefox147 or safari184. Plain \"chrome\" means the newest Chrome profile shipped.", "Should match the browser a cookie came from when you hand cf_clearance from a browser to curl_cffi.", ["curl_cffi", "cf_clearance"]],
+    ["utls", "Infrastructure", "A Go library that sends a browser's exact ClientHello. curl-impersonate, tls-client and primp do the same in other languages.", "Same role as curl_cffi in other ecosystems.", ["curl_cffi"]],
+    ["IP reputation", "Infrastructure", "A risk score for an address based on its network, history and country.", "Datacenter IPs start with a poor score.", ["Residential proxy", "ASN"]],
+    ["ASN", "Infrastructure", "Autonomous System Number: the ID of the network an IP belongs to, such as a hosting company or home ISP.", "Error 1005 bans a whole ASN, so changing IP inside it does not help.", ["IP reputation"]],
+    ["Datacenter proxy", "Infrastructure", "Cheap, fast IPs from cloud providers.", "Known to Cloudflare and challenged often.", ["Residential proxy"]],
+    ["Residential proxy", "Infrastructure", "IPs belonging to home internet connections, rented through proxy providers, usually paid per GB.", "Much better reputation, but it fixes only the IP layer.", ["Mobile proxy", "Sticky session"]],
+    ["Mobile proxy", "Infrastructure", "IPs from mobile carriers. Many real users share them, so they are rarely blocked.", "Highest trust and highest price.", ["Residential proxy"]],
+    ["Proxy rotation", "Infrastructure", "Switching IP per request or per session.", "Rotating with the same bot fingerprint looks like one bot on many IPs.", ["Sticky session"]],
+    ["Sticky session", "Infrastructure", "Keeping the same proxy IP for a whole session.", "Needed while solving a challenge and while reusing cf_clearance.", ["cf_clearance", "Session"]],
+    ["VPN", "Infrastructure", "A service that routes all of a computer's traffic through the provider's server, so websites see that server's IP.", "For Cloudflare it usually swaps a trusted home IP for a distrusted datacenter IP. Useful for country blocks, after a ban, or for testing.", ["Proxy", "Datacenter proxy", "IP reputation"]],
+    ["Proxy", "Infrastructure", "A server that forwards your traffic, so the website sees the proxy's IP instead of yours.", "For HTTPS it only relays an encrypted tunnel: it changes your IP, never your fingerprint.", ["HTTP CONNECT", "Residential proxy"]],
+    ["Forward proxy", "Infrastructure", "A proxy that sits in front of the client, such as the proxies scrapers rent. The opposite of a reverse proxy, which sits in front of a website, like Cloudflare.", "Explains why Cloudflare and your proxy are both called proxies.", ["Proxy", "Reverse proxy"]],
+    ["HTTP CONNECT", "Infrastructure", "The request an HTTP proxy uses to open a tunnel to the target site. Your TLS connection then runs through the tunnel untouched.", "Why the TLS fingerprint Cloudflare sees is still your own client's.", ["Proxy", "SOCKS5"]],
+    ["SOCKS5", "Infrastructure", "A lower-level proxy protocol that relays any connection. Carries HTTPS the same way as an HTTP proxy.", "Just another way to connect to the same kind of proxy.", ["HTTP CONNECT"]],
+    ["ISP proxy", "Infrastructure", "An IP hosted in a data centre but registered to a home internet provider's network. Also called static residential. Fast, and the IP does not change.", "Medium trust; good for long sessions that need one fixed address.", ["Residential proxy", "ASN"]],
+    ["Carrier-grade NAT", "Infrastructure", "Mobile carriers putting thousands of phones behind one public IP.", "Why mobile IPs are rarely blocked: blocking one blocks many real customers.", ["Mobile proxy"]],
+    ["Proxy gateway", "Infrastructure", "The single address a residential provider gives you. It forwards each request out through one of its home connections; options like country and session ID usually go in the username.", "One address in your config, many exits behind it.", ["Residential proxy", "Geo-targeting"]],
+    ["Geo-targeting", "Infrastructure", "Choosing the country (sometimes city) of a proxy's exit IP.", "Needed for country-restricted sites (error 1009) and to keep IP country, locale and timezone consistent.", ["Fingerprint consistency"]],
+    ["Bandwidth billing", "Infrastructure", "Residential and mobile proxies charge per gigabyte transferred, not per request.", "Browser pages cost far more than plain HTTP fetches, so try the cheap tier first.", ["Residential proxy"]],
+    ["Fingerprint consistency", "Infrastructure", "Every signal (user-agent, TLS, HTTP/2, headers, locale, timezone, IP country) describing the same browser.", "The single principle most sources stress. Random spoofing creates impossible combinations.", ["JA3 / JA4", "Client Hints"]],
+    ["Rate limiting", "Infrastructure", "A cap on how many requests one client may send in a period. Shows up as 429 or Cloudflare 1015.", "The fix is to slow down, not to escalate to heavier tools.", ["Retry-After", "Exponential backoff"]],
+    ["Retry-After", "Infrastructure", "A response header telling you how long to wait before trying again.", "Honour it on 429 responses.", ["Rate limiting"]],
+    ["Exponential backoff", "Infrastructure", "Waiting longer after each failure: 1 s, then 2 s, then 4 s.", "Your scraper does this for network errors.", ["Rate limiting"]],
+    ["robots.txt", "Infrastructure", "A file at a site's root that says which paths crawlers may visit, sometimes with a Crawl-delay.", "Your scraper honours it in crawl mode. Ignoring it raises legal and ethical risk.", ["Terms of service"]],
+    ["Escalation ladder", "Infrastructure", "Trying the cheapest fetch method first and moving to heavier ones only when blocked.", "The design of your scraper: tiers 0 to 4, with per-domain memory of the winning tier.", ["Scrapling", "Scraping API"]],
+    ["Scraping API", "Infrastructure", "A hosted service that fetches pages for you and handles proxies and challenges: ZenRows, ScrapingBee, Firecrawl, Browserless.", "Simple and reliable for a per-request fee.", ["Escalation ladder"]],
+    ["CAPTCHA solver", "Infrastructure", "A paid service (2Captcha, CapSolver) where people or models solve a CAPTCHA and return the token.", "Takes 5 to 15 s and costs per solve. Useless if your IP or fingerprint is already flagged.", ["Turnstile"]],
+    ["SPA", "Infrastructure", "Single-page app: a site whose content is built by JavaScript in the browser. The first HTML is an almost empty shell.", "Plain HTTP gets the shell; look for embedded data before starting a browser.", ["Embedded data"]],
+    ["Embedded data", "Infrastructure", "Data shipped inside the HTML for the app to use: __NEXT_DATA__, __NUXT__, __INITIAL_STATE__, JSON-LD.", "Structured data without a browser.", ["SPA", "XHR interception"]],
+    ["XHR interception", "Infrastructure", "Capturing the JSON responses a page fetches while it loads.", "Clean data with no HTML clutter.", ["Embedded data"]],
+    ["Wayback Machine", "Infrastructure", "The Internet Archive's store of past snapshots of web pages.", "A free source when slightly old data is acceptable.", ["RSS and sitemaps"]],
+    ["RSS and sitemaps", "Infrastructure", "Machine-readable lists of a site's articles (/feed/) and URLs (/sitemap.xml).", "Often available even when the pages themselves are protected.", ["Wayback Machine"]],
+    ["MCP", "Infrastructure", "Model Context Protocol, a way to give AI assistants such as Claude extra tools.", "Several scrapers ship MCP servers so an agent can fetch protected pages.", ["Scraping API"]],
+    // Legal
+    ["Terms of service", "Legal", "The rules a site sets for its use, often including scraping.", "Breaking them can create legal risk even for public data.", ["CFAA"]],
+    ["CFAA", "Legal", "The US Computer Fraud and Abuse Act, which covers unauthorised access to computer systems.", "Circumventing access controls on non-public content may fall under it.", ["hiQ v. LinkedIn"]],
+    ["hiQ v. LinkedIn", "Legal", "A US court case cited as finding that scraping publicly accessible data is generally legal.", "It does not cover breaking terms of service, personal data or access controls.", ["CFAA", "GDPR"]],
+    ["GDPR", "Legal", "The EU data protection law.", "Scraping personal data needs a lawful basis.", ["Terms of service"]],
+  ];
+  const CATS = ["All", "Network", "Cloudflare", "Browser", "Infrastructure", "Legal"];
+  let gCat = "All";
+  const gList = $("g-list"), gSearch = $("g-search"), gCount = $("g-count");
+  const catBox = $("g-cats");
+  CATS.forEach((c) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.id = "gcat-" + c; b.textContent = c;
+    b.setAttribute("aria-pressed", String(c === gCat));
+    b.addEventListener("click", () => { gCat = c; [...catBox.children].forEach((x) => x.setAttribute("aria-pressed", String(x.textContent === c))); renderG(); });
+    catBox.appendChild(b);
+  });
+  const slug = (s) => "t-" + s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  function renderG(flash) {
+    const q = gSearch.value.trim().toLowerCase();
+    const items = G.filter(([t, c, d, w]) => (gCat === "All" || c === gCat) && (!q || (t + " " + d + " " + w).toLowerCase().includes(q)));
+    gCount.textContent = `${items.length} of ${G.length} terms`;
+    gList.innerHTML = items.map(([t, c, d, w, rel]) => `<article class="term${flash === t ? " flash" : ""}" id="${slug(t)}">
+      <div class="c">${esc(c)}</div><h3>${esc(t)}</h3><p>${esc(d)}</p><p class="why"><b>Why it matters:</b> ${esc(w)}</p>
+      ${rel && rel.length ? `<div class="rel"><span class="tag">see</span>${rel.map((r) => `<button type="button" data-rel="${esc(r)}">${esc(r)}</button>`).join("")}</div>` : ""}
+    </article>`).join("") || `<p class="muted">No term matches "${esc(q)}". Try a shorter word.</p>`;
+    gList.querySelectorAll("[data-rel]").forEach((b) => b.addEventListener("click", () => {
+      const name = b.getAttribute("data-rel");
+      gSearch.value = ""; gCat = "All";
+      [...catBox.children].forEach((x) => x.setAttribute("aria-pressed", String(x.textContent === "All")));
+      renderG(name);
+      const el = document.getElementById(slug(name));
+      if (el) el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+    }));
+  }
+  gSearch.addEventListener("input", () => renderG());
+  renderG();
+
+  /* ================= Quiz ================= */
+  const Q = [
+    ["Your scraper receives HTTP 200. Is the scrape a success?", ["Yes, 200 always means the page arrived", "Only if the body is the real page", "Only on sites without Cloudflare"], 1,
+      "Challenge pages, pages still waiting for JavaScript, and AI Labyrinth decoys can all arrive with 200. Check the content."],
+    ["You set a Chrome user-agent on Python requests. What does Cloudflare see?", ["A normal Chrome browser", "Nothing, the user-agent is encrypted", "A contradiction: a Chrome name on a Python handshake"], 2,
+      "The TLS and HTTP/2 fingerprints are read before the headers. A Chrome name over a Python handshake is an impossible combination."],
+    ["Which of these can pass a JavaScript challenge?", ["A stealth headless browser", "curl_cffi impersonating Chrome", "A residential proxy"], 0,
+      "Only a real browser engine runs the challenge script. curl_cffi fixes the fingerprint and proxies fix the IP, but neither runs JavaScript."],
+    ["You hit Cloudflare error 1015. What is the best move?", ["Switch to a heavier browser tier", "Wait, slow down and honour Retry-After", "Send a Googlebot user-agent"], 1,
+      "1015 is a rate limit. More powerful tools send more traffic to a site that asked for less."],
+    ["Why does rotating 1,000 datacenter IPs with Python requests usually fail?", ["Datacenter IPs are too slow", "Cloudflare blocks all rotation", "Every request carries the same bot fingerprint"], 2,
+      "Cloudflare blocks mainly by fingerprint. A thousand IPs with one bot fingerprint look like one bot."],
+    ["What is the cf_clearance cookie tied to?", ["The IP and browser identity that solved the challenge", "Only the domain", "Your Cloudflare account"], 0,
+      "Send it from a different IP or client and Cloudflare challenges you again. That is why sticky sessions matter."],
+    ["When does risk-triggered Turnstile appear?", ["On every single visit", "Only when the traffic looks suspicious", "Only on login pages"], 1,
+      "Always-on mode shows it every time. Risk-triggered mode can often be avoided with a clean, consistent identity and a good IP."],
+    ["What does Cloudflare error 1005 mean?", ["Your IP is rate limited", "Your country is blocked", "Your whole network (ASN) is banned"], 2,
+      "Changing the IP inside the same provider does not help. Change the proxy source."],
+    ["Why is pretending to be Googlebot a bad idea?", ["Cloudflare checks that Googlebot requests come from Google's IP ranges", "Googlebot cannot render JavaScript", "Google charges for it"], 0,
+      "Verified bots are confirmed by their network. A fake Googlebot from another network is blocked faster."],
+    ["A Next.js page returns an almost empty HTML shell to plain HTTP. What is cheapest?", ["Start a full browser", "Read the __NEXT_DATA__ JSON inside that HTML", "Buy residential proxies"], 1,
+      "Next.js ships the page's data inside the HTML. Reading it needs no browser at all."],
+    ["You send Python requests through a residential proxy. What does Cloudflare see?", ["A home IP carrying a Python TLS handshake", "A normal home visitor in Chrome", "Nothing, the proxy hides the whole request"], 0,
+      "The proxy relays an encrypted tunnel unchanged. It replaces your IP, but the handshake, HTTP/2 settings and headers are still your client's."],
+    ["You are mid-way through a Cloudflare challenge. Which proxy setting do you want?", ["A new IP for every request", "The same IP for the whole session", "No proxy, always"], 1,
+      "The challenge, the Turnstile token and cf_clearance belong to the IP that started them. Switching IP mid-way resets the trust and the challenge starts over."],
+    ["You scrape a Cloudflare site from your laptop at home. Should you turn on your VPN?", ["Yes, a VPN always lowers suspicion", "Usually no: your home IP is residential and the VPN's is a known datacenter IP", "It makes no difference to Cloudflare"], 1,
+      "A home connection is already the trusted IP type. Turn the VPN on deliberately for a country block, after a ban, or to test."],
+  ];
+  let answers = {};
+  try { answers = JSON.parse(store.get("primer-quiz") || "{}") || {}; } catch (e) { answers = {}; }
+  function renderQ() {
+    const list = $("q-list");
+    list.innerHTML = Q.map(([q, opts, right, ex], i) => {
+      const a = answers[i];
+      return `<div class="q"><fieldset><legend>${i + 1}. ${esc(q)}</legend>
+        ${opts.map((o, j) => {
+          const cls = a === undefined ? "" : (j === right ? "right" : (j === a ? "wrong" : ""));
+          return `<label class="${cls}"><input type="radio" name="q${i}" id="q${i}-${j}" value="${j}" ${a === j ? "checked" : ""}><span>${esc(o)}</span></label>`;
+        }).join("")}
+      </fieldset>${a !== undefined ? `<p class="ex"><b>${a === right ? "Right." : "Not quite."}</b> ${esc(ex)}</p>` : ""}</div>`;
+    }).join("");
+    list.querySelectorAll("input[type=radio]").forEach((inp) => inp.addEventListener("change", () => {
+      const i = +inp.name.slice(1);
+      answers[i] = +inp.value;
+      store.set("primer-quiz", JSON.stringify(answers));
+      renderQ();
+      const f = document.getElementById(`q${i}-${inp.value}`); if (f) f.focus();
+    }));
+    const done = Object.keys(answers).length;
+    const correct = Object.entries(answers).filter(([i, a]) => Q[i] && Q[i][2] === a).length;
+    $("q-score").textContent = done ? `${correct} of ${done} answered correctly${done === Q.length ? " · all done" : ""}` : "No answers yet";
+  }
+  $("q-reset").addEventListener("click", () => { answers = {}; store.set("primer-quiz", "{}"); renderQ(); });
+  renderQ();
+
+  /* ================= Course shell: lesson menu, one lesson at a time, progress ================= */
+  const COURSE = [
+    { id: "big-picture", title: "The big picture", group: "Lessons",
+      learn: ["Why Cloudflare treats any unknown scraper as a possible threat", "The idea of layered checks", "What all ten sources agree on"],
+      take: ["Cloudflare judges every request in layers, and passing one layer says nothing about the next.", "What works is one consistent identity across all layers.", "A status of 200 is not proof you got the page.", "First check whether a site is really behind Cloudflare (cf-ray header)."] },
+    { id: "clients", title: "The clients", group: "Lessons",
+      learn: ["What a client is", "What curl_cffi is and what it copies from Chrome", "How Python requests, curl_cffi, headless Playwright and a stealth browser differ"],
+      take: ["Python requests is caught at the handshake, before any header is read.", "curl_cffi passes the network checks but cannot run JavaScript.", "A plain headless browser runs JavaScript but leaks automation signs.", "A stealth browser with a solver passes challenges, at the highest cost in time and memory.", "Try the cheapest client first; your ladder does exactly that."] },
+    { id: "journey", title: "Request simulator", group: "Lessons",
+      learn: ["The ten stages a request passes through", "What Cloudflare learns at each stage", "How client, IP and site setting change the outcome"],
+      take: ["Stages 2 to 5 are judged before any page code runs.", "Only a real browser can complete a JavaScript challenge.", "cf_clearance is tied to the IP and browser identity that earned it.", "After all that, you still have to check what you received."] },
+    { id: "stealth", title: "Stealth browser and solver", group: "Lessons",
+      learn: ["What a stealth browser hides and where the patches live", "How Scrapling's solver works step by step", "Why the two only work together"],
+      take: ["Patches belong in the driver or engine, not in page JavaScript.", "Turnstile judges the environment around the click, not the click itself.", "The solver clicks a checkbox; it does not solve picture puzzles.", "A solved challenge does not fix a bad IP."] },
+    { id: "stealth-tools", title: "Camoufox, SeleniumBase, FlareSolverr", group: "Lessons",
+      learn: ["What Camoufox, SeleniumBase and FlareSolverr are", "How each one hides automation", "How they compare with your scraper's Scrapling"],
+      take: ["All three are free alternatives to your tier 1.", "Camoufox: patched Firefox, highest success, slowest, first Turnstile click by hand.", "SeleniumBase UC: patched Selenium, its Turnstile click needs a screen.", "FlareSolverr: a Docker server any tool can call over HTTP.", "Camoufox is the candidate for a different tier 2 engine in v3."] },
+    { id: "proxies", title: "Proxies and IPs", group: "Lessons",
+      learn: ["What an IP address tells Cloudflare", "What a proxy is and the four kinds", "Rotating versus sticky IPs", "Whether a VPN helps"],
+      take: ["A proxy changes your IP and nothing else.", "Home and mobile IPs are trusted most; datacenter and VPN IPs least.", "Keep one IP for a whole session, at least as long as cf_clearance lives.", "Match locale and timezone to the IP's country.", "Scraping from home, your own IP is already residential; a VPN usually makes it worse."] },
+    { id: "costs", title: "Free versus paid, and Firecrawl", group: "Lessons",
+      learn: ["Which parts are free software and which are paid services", "What Firecrawl costs and what its credits mean", "What Firecrawl adds that your free tiers cannot"],
+      take: ["All clients and stealth tools are free; proxies, cloud browsers and scraping APIs cost money.", "Your scraper runs free on tiers 0 to 2.", "Firecrawl credits are per month: Hobby's 5,000 is 5,000 pages a month, not a day.", "Firecrawl's real additions are other IPs, scale, and someone else keeping up with Cloudflare."] },
+    { id: "ladder", title: "The method", group: "Lessons",
+      learn: ["The eight-step order the sources converge on", "Which methods to leave out and why"],
+      take: ["Diagnose first, try free paths, then climb from plain HTTP to stealth browser to paid services.", "Reuse a solved session instead of solving every page.", "Slow down on rate limits instead of escalating.", "Origin bypass, challenge reverse-engineering and fake Googlebot are fragile and legally risky."] },
+    { id: "v3", title: "The v3 plan", group: "Lessons",
+      learn: ["What v3 is and how it differs from today's scraper", "The verdict idea: find out why a request failed, then pick the fix", "Which clients v3 uses and the six build phases"],
+      take: ["v3 is a plan; v2.2 (tier 0, solver, detector fix) is what is built.", "Each failure type gets its own fix: wait, extract, solve, switch IP or switch engine.", "v3 aims to get through Cloudflare reliably by consistent identity, not by trickery.", "Phases 1 and 2 bring most of the value."] },
+    { id: "quiz", title: "Check yourself", group: "Practice" },
+    { id: "codes", title: "Error codes", group: "Reference" },
+    { id: "tools", title: "Tools by layer", group: "Reference" },
+    { id: "glossary", title: "Glossary", group: "Reference" },
+  ];
+  const lessons = COURSE.filter((c) => c.group === "Lessons");
+  let done = {};
+  try { done = JSON.parse(store.get("primer-done") || "{}") || {}; } catch (e) { done = {}; }
+
+  // Add "you will learn", "key takeaways" and lesson navigation to each section.
+  COURSE.forEach((c) => {
+    const sec = document.getElementById(c.id);
+    if (!sec) return;
+    if (c.learn) {
+      const box = document.createElement("div");
+      box.className = "learn";
+      box.innerHTML = `<h3>In this lesson you will learn</h3><ul>${c.learn.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`;
+      const h2 = sec.querySelector("h2");
+      h2.insertAdjacentElement("afterend", box);
+    }
+    if (c.take) {
+      const box = document.createElement("div");
+      box.className = "takeaways";
+      box.innerHTML = `<h3>Key takeaways</h3><ul>${c.take.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`;
+      sec.appendChild(box);
+    }
+    const i = COURSE.indexOf(c);
+    const prev = COURSE[i - 1], next = COURSE[i + 1];
+    const nav = document.createElement("div");
+    nav.className = "lesson-nav";
+    nav.innerHTML = `${prev ? `<a class="btn" href="#${prev.id}">Previous: ${esc(prev.title)}</a>` : "<span></span>"}
+      ${c.group === "Lessons" ? `<button class="btn" type="button" id="done-${c.id}"></button>` : ""}
+      ${next ? `<a class="btn primary" href="#${next.id}">Next: ${esc(next.title)}</a>` : "<span></span>"}`;
+    sec.appendChild(nav);
+    const b = document.getElementById("done-" + c.id);
+    if (b) b.addEventListener("click", () => {
+      done[c.id] = !done[c.id];
+      store.set("primer-done", JSON.stringify(done));
+      renderSide(c.id);
+    });
+  });
+  document.querySelectorAll(".lesson-nav a.btn").forEach((a) => { a.style.textDecoration = "none"; });
+
+  const side = document.getElementById("side");
+  function renderSide(current) {
+    const count = lessons.filter((l) => done[l.id]).length;
+    const groups = ["Lessons", "Practice", "Reference"];
+    const wasOpen = side.querySelector("details") ? side.querySelector("details").open : !matchMedia("(max-width: 900px)").matches;
+    side.innerHTML = `<details ${wasOpen ? "open" : ""}><summary>Course menu</summary>
+      <div class="prog"><div class="bar"><i style="width:${(count / lessons.length) * 100}%"></i></div><span>${count} of ${lessons.length} lessons understood</span></div>
+      ${groups.map((g) => `<div class="grp">${g}</div><ol>${COURSE.filter((c) => c.group === g).map((c) => {
+        const n = g === "Lessons" ? String(lessons.indexOf(c) + 1) : "";
+        return `<li><a href="#${c.id}" ${c.id === current ? 'aria-current="page"' : ""}><span class="num">${n}</span><span>${esc(c.title)}</span><span class="tick">${done[c.id] ? "done" : ""}</span></a></li>`;
+      }).join("")}</ol>`).join("")}
+    </details>`;
+    COURSE.forEach((c) => {
+      const b = document.getElementById("done-" + c.id);
+      if (b) { b.textContent = done[c.id] ? "Understood (click to undo)" : "Mark as understood"; b.classList.toggle("done", !!done[c.id]); }
+    });
+  }
+
+  function showLesson(id, scroll) {
+    if (!COURSE.some((c) => c.id === id)) id = COURSE[0].id;
+    COURSE.forEach((c) => { const sec = document.getElementById(c.id); if (sec) sec.hidden = c.id !== id; });
+    renderSide(id);
+    if (scroll) {
+      const top = document.getElementById("main").getBoundingClientRect().top + window.scrollY - 16;
+      window.scrollTo({ top: Math.max(0, top), behavior: "auto" });
+    }
+  }
+  window.addEventListener("hashchange", () => showLesson(location.hash.slice(1), true));
+  showLesson(location.hash.slice(1), false);
+})();
+</script>

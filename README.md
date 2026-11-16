@@ -2,6 +2,8 @@
 
 One scraper, five tiers. Tries the cheapest fetch first, escalates only when blocked.
 
+New here? Read [`OVERVIEW.md`](OVERVIEW.md) first: how it works, the repository map, and what has been built so far. Research and teaching pages are in [`docs/research/`](docs/research/) and [`docs/learning/`](docs/learning/).
+
 ## Architecture
 
 For a visual, animated overview of what is built now and how the pieces work together, open [`docs/V04-ARCHITECTURE-fable-5.html`](docs/V04-ARCHITECTURE-fable-5.html) in a browser.

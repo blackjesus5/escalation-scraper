@@ -1,6 +1,6 @@
 # Scraper v3: Layer-Aware Ladder (design analysis)
 
-**Goal:** Turn the conclusions of the Cloudflare research (`link-summaries.md`, 10 sources) into a working tool: a scraper that works out *which* detection layer stopped a request and applies the matching fix, instead of escalating blindly to the next tier.
+**Goal:** Turn the conclusions of the Cloudflare research (`docs/research/link-summaries.md`, 10 sources) into a working tool: a scraper that works out *which* detection layer stopped a request and applies the matching fix, instead of escalating blindly to the next tier.
 
 **Recommendation:** Extend this repo into v3. Don't write a new tool. The ladder, tier memory, crawl ops, retry and 106 tests already cover about half of what the research recommends.
 
