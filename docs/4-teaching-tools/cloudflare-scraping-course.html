@@ -242,6 +242,7 @@ td.code { font-family: var(--mono); font-size: 13.5px; white-space: nowrap; colo
 .term p { font-size: 15px; }
 .term .why { font-size: 14.5px; color: var(--muted); }
 .term .why b { color: var(--ink); font-weight: 600; }
+.wk { color: var(--accent); text-underline-offset: 2px; }
 .rel { display: flex; flex-wrap: wrap; gap: 5px; }
 .rel button { font: 13px var(--body); color: var(--accent); background: none; border: none; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .count { font-family: var(--mono); font-size: 12px; color: var(--muted); }
@@ -273,6 +274,69 @@ footer { font-size: 14px; color: var(--muted); display: grid; gap: 6px; }
 <div class="layout">
 <aside class="side" id="side" aria-label="Lessons"></aside>
 <main id="main">
+
+<section id="web-basics" aria-labelledby="h-basics">
+  <div class="eyebrow">Lesson 0 · Start here</div>
+  <h2 id="h-basics">Web basics: what happens when a page loads</h2>
+  <p>The lessons that follow use words such as IP address, DNS, TLS, header, JavaScript and DOM without stopping to explain them. This lesson covers those foundations. If they are familiar, skip to lesson 1. Each linked word opens its Wikipedia article; the definitions in this course were cross-checked against Wikipedia on 16 November 2026.</p>
+
+  <div class="fig"><svg viewBox="0 0 900 150" role="img" aria-label="Seven steps of loading a page: URL, DNS, TCP, TLS, HTTP request, response, JavaScript and DOM. Cloudflare fingerprints steps 3 to 5; challenges run at step 7."><rect x="10" y="34" width="112" height="84" rx="8" class="fbox"/><text x="66" y="58" class="ft" text-anchor="middle">1. URL</text><text x="66" y="82" class="fs" text-anchor="middle">you type or</text><text x="66" y="100" class="fs" text-anchor="middle">the scraper reads</text><rect x="138" y="34" width="112" height="84" rx="8" class="fbox"/><text x="194" y="58" class="ft" text-anchor="middle">2. DNS</text><text x="194" y="82" class="fs" text-anchor="middle">name to</text><text x="194" y="100" class="fs" text-anchor="middle">IP address</text><rect x="266" y="34" width="112" height="84" rx="8" class="fbox acc"/><text x="322" y="58" class="ft" text-anchor="middle">3. TCP</text><text x="322" y="82" class="fs" text-anchor="middle">connect to</text><text x="322" y="100" class="fs" text-anchor="middle">port 443</text><rect x="394" y="34" width="112" height="84" rx="8" class="fbox acc"/><text x="450" y="58" class="ft" text-anchor="middle">4. TLS</text><text x="450" y="82" class="fs" text-anchor="middle">handshake,</text><text x="450" y="100" class="fs" text-anchor="middle">certificate</text><rect x="522" y="34" width="112" height="84" rx="8" class="fbox acc"/><text x="578" y="58" class="ft" text-anchor="middle">5. HTTP</text><text x="578" y="82" class="fs" text-anchor="middle">request with</text><text x="578" y="100" class="fs" text-anchor="middle">headers, cookies</text><rect x="650" y="34" width="112" height="84" rx="8" class="fbox"/><text x="706" y="58" class="ft" text-anchor="middle">6. Response</text><text x="706" y="82" class="fs" text-anchor="middle">status code</text><text x="706" y="100" class="fs" text-anchor="middle">and HTML</text><rect x="778" y="34" width="112" height="84" rx="8" class="fbox acc"/><text x="834" y="58" class="ft" text-anchor="middle">7. JS + DOM</text><text x="834" y="82" class="fs" text-anchor="middle">scripts build</text><text x="834" y="100" class="fs" text-anchor="middle">the page</text><path d="M122 76 H136" class="fline"/><path d="M250 76 H264" class="fline"/><path d="M378 76 H392" class="fline"/><path d="M506 76 H520" class="fline"/><path d="M634 76 H648" class="fline"/><path d="M762 76 H776" class="fline"/><text x="330" y="22" class="fs" text-anchor="middle">Cloudflare fingerprints steps 3 to 5 before any page code runs</text><path d="M266 28 H618" class="fline"/><text x="834" y="140" class="fs" text-anchor="middle">challenges run here</text></svg></div>
+
+  <div class="panel">
+    <h3>The seven steps of one page load</h3>
+    <ol>
+      <li><b><a class="wk" href="https://en.wikipedia.org/wiki/URL" target="_blank" rel="noopener">URL</a>.</b> The address, such as <code>https://example.com/page</code>: scheme, host name and path.</li>
+      <li><b><a class="wk" href="https://en.wikipedia.org/wiki/Domain_Name_System" target="_blank" rel="noopener">DNS</a>.</b> The host name is looked up and turned into an <a class="wk" href="https://en.wikipedia.org/wiki/IP_address" target="_blank" rel="noopener">IP address</a>. For a site behind Cloudflare, DNS returns Cloudflare's address, so the request goes to Cloudflare, not to the site's own server.</li>
+      <li><b><a class="wk" href="https://en.wikipedia.org/wiki/Transmission_Control_Protocol" target="_blank" rel="noopener">TCP</a>.</b> The client opens a connection to that IP on <a class="wk" href="https://en.wikipedia.org/wiki/Port_(computer_networking)" target="_blank" rel="noopener">port</a> 443. From here on, Cloudflare sees your IP address and judges its reputation (lesson 6).</li>
+      <li><b><a class="wk" href="https://en.wikipedia.org/wiki/Transport_Layer_Security" target="_blank" rel="noopener">TLS</a>.</b> Client and server agree on encryption; the server proves its identity with a <a class="wk" href="https://en.wikipedia.org/wiki/Public_key_certificate" target="_blank" rel="noopener">certificate</a>. The way your software opens this handshake is its first fingerprint (lessons 2 and 3).</li>
+      <li><b><a class="wk" href="https://en.wikipedia.org/wiki/HTTP" target="_blank" rel="noopener">HTTP</a> request.</b> Inside the encrypted connection (<a class="wk" href="https://en.wikipedia.org/wiki/HTTPS" target="_blank" rel="noopener">HTTPS</a>), the client sends a method (GET), the path, <a class="wk" href="https://en.wikipedia.org/wiki/List_of_HTTP_header_fields" target="_blank" rel="noopener">headers</a> such as User-Agent, and any <a class="wk" href="https://en.wikipedia.org/wiki/HTTP_cookie" target="_blank" rel="noopener">cookies</a>. Header values and order are the second fingerprint.</li>
+      <li><b>Response.</b> The server answers with a <a class="wk" href="https://en.wikipedia.org/wiki/List_of_HTTP_status_codes" target="_blank" rel="noopener">status code</a> (200, 403, 429, 503), headers and a body, usually <a class="wk" href="https://en.wikipedia.org/wiki/HTML" target="_blank" rel="noopener">HTML</a>. If Cloudflare is unsure, the body is a challenge page instead of the real one.</li>
+      <li><b><a class="wk" href="https://en.wikipedia.org/wiki/JavaScript" target="_blank" rel="noopener">JavaScript</a> and the <a class="wk" href="https://en.wikipedia.org/wiki/Document_Object_Model" target="_blank" rel="noopener">DOM</a>.</b> A <a class="wk" href="https://en.wikipedia.org/wiki/Web_browser" target="_blank" rel="noopener">browser</a>'s <a class="wk" href="https://en.wikipedia.org/wiki/Browser_engine" target="_blank" rel="noopener">engine</a> reads the HTML into the DOM, runs the page's JavaScript, and loads more data in the background, usually <a class="wk" href="https://en.wikipedia.org/wiki/JSON" target="_blank" rel="noopener">JSON</a> from an <a class="wk" href="https://en.wikipedia.org/wiki/API" target="_blank" rel="noopener">API</a>. Cloudflare's challenges also run here, so only clients that execute JavaScript can pass them (lesson 4).</li>
+    </ol>
+  </div>
+
+  <div class="cols">
+    <div class="panel">
+      <h3>Who is asking: people and bots</h3>
+      <ul class="plain">
+        <li>An <a class="wk" href="https://en.wikipedia.org/wiki/Internet_bot" target="_blank" rel="noopener">Internet bot</a> is any software that makes requests on its own. A <a class="wk" href="https://en.wikipedia.org/wiki/Web_crawler" target="_blank" rel="noopener">Web crawler</a> follows links to find pages; <a class="wk" href="https://en.wikipedia.org/wiki/Web_scraping" target="_blank" rel="noopener">Web scraping</a> extracts data from them. Search engines, price monitors and attackers all use bots.</li>
+        <li>A <a class="wk" href="https://en.wikipedia.org/wiki/Denial-of-service_attack" target="_blank" rel="noopener">DDoS attack</a> floods a site with requests from many machines, often a <a class="wk" href="https://en.wikipedia.org/wiki/Botnet" target="_blank" rel="noopener">Botnet</a> of infected devices. Stopping this is a core reason services like Cloudflare check every visitor.</li>
+        <li>A <a class="wk" href="https://en.wikipedia.org/wiki/CAPTCHA" target="_blank" rel="noopener">CAPTCHA</a> is a test meant to tell people from bots. Cloudflare's Turnstile is its mostly invisible successor.</li>
+        <li><a class="wk" href="https://en.wikipedia.org/wiki/Machine_learning" target="_blank" rel="noopener">Machine learning</a> models trained on traffic from millions of sites produce Cloudflare's bot score.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>Where Cloudflare sits</h3>
+      <ul class="plain">
+        <li>A <a class="wk" href="https://en.wikipedia.org/wiki/Content_delivery_network" target="_blank" rel="noopener">CDN</a> keeps copies of a site's files on servers close to visitors. Cloudflare began as one.</li>
+        <li>A <a class="wk" href="https://en.wikipedia.org/wiki/Reverse_proxy" target="_blank" rel="noopener">Reverse proxy</a> receives all of a site's traffic first and forwards only what it allows. Cloudflare works this way, which is why it sees every request before the site does.</li>
+        <li>A forward <a class="wk" href="https://en.wikipedia.org/wiki/Proxy_server" target="_blank" rel="noopener">proxy</a> works the other way round: it stands in for you, so sites see its IP. That is the tool of lesson 6.</li>
+        <li>Many homes share one public IP through <a class="wk" href="https://en.wikipedia.org/wiki/Network_address_translation" target="_blank" rel="noopener">NAT</a>; mobile carriers share one across thousands of phones. That is why residential and mobile IPs are hard to ban.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Software words used in later lessons</h3>
+    <div class="tbl" style="border:none">
+      <table style="min-width:560px">
+        <thead><tr><th>Word</th><th>Meaning</th><th>Where it shows up</th></tr></thead>
+        <tbody>
+          <tr><td><a class="wk" href="https://en.wikipedia.org/wiki/Python_(programming_language)" target="_blank" rel="noopener">Python</a>, <a class="wk" href="https://en.wikipedia.org/wiki/Library_(computing)" target="_blank" rel="noopener">library</a></td><td>The scraper's language, and reusable code it imports</td><td>Every client in lesson 2 is a Python library</td></tr>
+          <tr><td><a class="wk" href="https://en.wikipedia.org/wiki/Open-source_software" target="_blank" rel="noopener">Open-source software</a></td><td>Public source code, free to use and change</td><td>Why the tools in lesson 7 cost nothing</td></tr>
+          <tr><td><a class="wk" href="https://en.wikipedia.org/wiki/Chromium_(web_browser)" target="_blank" rel="noopener">Chromium</a>, Gecko</td><td>The engines inside Chrome and Firefox</td><td>Patchright drives Chromium; Camoufox is Firefox (lessons 4 and 5)</td></tr>
+          <tr><td><a class="wk" href="https://en.wikipedia.org/wiki/Hash_function" target="_blank" rel="noopener">Hash</a></td><td>A short fixed-size value computed from any input</td><td>JA3 and canvas fingerprints are hashes (lessons 3 and 4)</td></tr>
+          <tr><td><a class="wk" href="https://en.wikipedia.org/wiki/WebRTC" target="_blank" rel="noopener">WebRTC</a></td><td>Browser real-time communication; can leak your real IP</td><td>Stealth browsers control it (lesson 5)</td></tr>
+          <tr><td><a class="wk" href="https://en.wikipedia.org/wiki/Command-line_interface" target="_blank" rel="noopener">Command line</a></td><td>Typing commands in a terminal</td><td>How the scraper, Docker and Git are run</td></tr>
+          <tr><td><a class="wk" href="https://en.wikipedia.org/wiki/Environment_variable" target="_blank" rel="noopener">Environment variable</a>, <a class="wk" href="https://en.wikipedia.org/wiki/API_key" target="_blank" rel="noopener">API key</a></td><td>Settings a program reads from outside its code; a secret account key</td><td><code>.env</code> and the paid tiers (lessons 7 and 10)</td></tr>
+          <tr><td><a class="wk" href="https://en.wikipedia.org/wiki/Linux" target="_blank" rel="noopener">Linux</a>, <a class="wk" href="https://en.wikipedia.org/wiki/Virtual_machine" target="_blank" rel="noopener">Virtual machine</a></td><td>The server operating system; a whole simulated computer</td><td>Containers share a Linux kernel instead of simulating a computer (lesson 10)</td></tr>
+          <tr><td><a class="wk" href="https://en.wikipedia.org/wiki/Git" target="_blank" rel="noopener">Git</a> and GitHub</td><td>File history, and hosting for it</td><td>How the scraper is shared (lesson 10)</td></tr>
+          <tr><td><a class="wk" href="https://en.wikipedia.org/wiki/Markdown" target="_blank" rel="noopener">Markdown</a></td><td>Plain text with light formatting</td><td>The scraper's output</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
 
 <section id="big-picture" aria-labelledby="h-big">
   <div class="eyebrow">Lesson 1</div>
@@ -1423,29 +1487,68 @@ docker compose run --rm scraper --crawl urls.txt --out results/
 
   /* ================= Glossary ================= */
   const G = [
+    // Web basics, cross-checked against Wikipedia (2026-11-16)
+    ["IP address", "Basics", "A number that identifies a device on the internet, such as 203.0.113.7 (IPv4) or a longer IPv6 address. Every request carries the sender's IP.", "The first thing Cloudflare judges; proxies exist to change it.", ["ASN", "IP reputation", "Proxy"], "IP address"],
+    ["Port", "Basics", "A number that picks which service on a machine a connection goes to: 443 for HTTPS, 80 for plain HTTP.", "Proxy addresses include one, such as host:8080.", ["TCP", "Proxy"], "Port (computer networking)"],
+    ["DNS", "Basics", "The Domain Name System, the internet's phone book: it turns a name like example.com into an IP address.", "For a site behind Cloudflare, DNS returns Cloudflare's IP instead of the origin's. That is how all traffic reaches Cloudflare first.", ["IP address", "Reverse proxy", "Origin server"], "Domain Name System"],
+    ["TCP", "Basics", "The protocol that opens a reliable connection between two IP addresses before any data flows. TLS, HTTP/1.1 and HTTP/2 run on top of it.", "It is the first step of every request; even its settings differ slightly by operating system.", ["TLS", "Port", "IP address"], "Transmission Control Protocol"],
+    ["HTTP", "Basics", "Hypertext Transfer Protocol, the request and response language of the web. A request has a method (GET, POST), a URL, headers and sometimes a body; a response has a status code, headers and a body.", "Every client in this course speaks it. They differ in how faithfully they copy a browser's way of speaking it.", ["HTTP status code", "HTTP header", "HTTP/2"], "HTTP"],
+    ["HTTPS", "Basics", "HTTP sent inside a TLS-encrypted connection. Nearly every site uses it.", "Because the TLS handshake comes first, its fingerprint is visible before any header is read.", ["TLS", "TLS handshake"], "HTTPS"],
+    ["HTTP header", "Basics", "A name and value sent with a request or response, such as User-Agent, Accept-Language or Cookie.", "Values, order and agreement between them are all checked.", ["User-Agent", "Header order", "Client Hints", "Cookie"], "List of HTTP header fields"],
+    ["URL", "Basics", "A web address: scheme (https), host name, path and optional query, such as https://example.com/page?id=1.", "The input to every scrape; crawl mode reads one per line.", ["DNS", "HTTP"], "URL"],
+    ["Public key certificate", "Basics", "A signed file that proves a server owns its domain name. The client checks it during the TLS handshake.", "For a protected site, the certificate you receive comes from Cloudflare, one more sign it stands in front.", ["TLS handshake", "HTTPS"], "Public key certificate"],
+    ["NAT", "Basics", "Network address translation: many devices share one public IP, such as everything on your home Wi-Fi behind your router.", "Shared IPs are normal, which is why carrier-grade NAT makes mobile IPs hard to ban.", ["Carrier-grade NAT", "IP address"], "Network address translation"],
+    ["Hash function", "Basics", "A function that turns any input into a short fixed-size value; the same input always gives the same output. JA3 is an MD5 hash of ClientHello fields.", "Fingerprints are stored and compared as hashes, so one changed field gives a completely different value.", ["JA3 / JA4", "Canvas fingerprinting"], "Hash function"],
+    ["Web browser", "Basics", "Software that fetches web pages and shows them: Chrome, Firefox, Safari, Edge.", "Cloudflare's question is always whether a real browser with a person behind it is asking.", ["Browser engine", "Headless browser"], "Web browser"],
+    ["Browser engine", "Basics", "The core of a browser that reads HTML, runs JavaScript and draws the page. Chromium (Chrome, Edge, Playwright's default) and Firefox's Gecko (used by Camoufox) are the two that matter here.", "Each engine leaves its own fingerprint, so a Firefox engine that claims to be Chrome is caught.", ["Chromium", "Camoufox", "Patchright"], "Browser engine"],
+    ["Chromium", "Basics", "The open-source browser project Google Chrome is built on. Playwright, Patchright and Scrapling drive a Chromium build.", "Its fingerprint must match a real Chrome version for the disguise to hold.", ["Browser engine", "Patchright"], "Chromium (web browser)"],
+    ["HTML", "Basics", "The markup language of web pages: tags such as <p> and <a> that describe text, links and structure.", "What the scraper downloads and turns into Markdown. A challenge page is HTML too.", ["DOM", "Markdown", "Challenge page"], "HTML"],
+    ["DOM", "Basics", "Document Object Model: the live tree of page elements a browser builds from HTML, which JavaScript can change.", "On an SPA the content exists only in the DOM after JavaScript runs, which is why some sites need a browser tier.", ["HTML", "JavaScript", "SPA"], "Document Object Model"],
+    ["JavaScript", "Basics", "The programming language web pages run inside the browser.", "Cloudflare's challenges are JavaScript programs; only clients that run JavaScript can pass them.", ["JS challenge", "DOM", "Headless browser"], "JavaScript"],
+    ["JSON", "Basics", "A plain-text data format of names and values, such as {\"title\": \"Hello\"}. Most APIs send it.", "Embedded data and background responses are JSON, which is cleaner to use than HTML.", ["Embedded data", "XHR interception", "API"], "JSON"],
+    ["WebRTC", "Browser", "A browser feature for real-time audio, video and data between browsers. It can reveal a device's real IP addresses.", "A WebRTC leak can show your home IP even behind a proxy; stealth browsers such as Camoufox control it.", ["Proxy", "Browser fingerprint", "Camoufox"], "WebRTC"],
+    ["Web scraping", "Basics", "Extracting data from websites with software instead of copying it by hand.", "The subject of this course; bot protection targets it along with other automation.", ["Web crawler", "Internet bot", "Terms of service"], "Web scraping"],
+    ["Web crawler", "Basics", "A program that visits pages and follows links to find more, like a search engine's spider.", "Crawl mode makes your scraper one; robots.txt is written for crawlers.", ["robots.txt", "Verified bots", "Web scraping"], "Web crawler"],
+    ["Internet bot", "Basics", "Any software that performs automated tasks on the internet: search crawlers, uptime monitors, scrapers, and malicious bots.", "Cloudflare cannot read intent, so every unknown bot is treated alike.", ["Bot Management", "Verified bots", "Botnet"], "Internet bot"],
+    ["CDN", "Cloudflare", "Content delivery network: servers around the world that keep copies of a site's files close to visitors.", "Cloudflare's CDN sits on the path of all traffic, which is what lets it inspect every request.", ["Edge", "Reverse proxy", "Cloudflare"], "Content delivery network"],
+    ["DDoS attack", "Cloudflare", "Distributed denial of service: flooding a site with traffic from many machines until it fails.", "Defending against it is a core reason Cloudflare checks every visitor, and why fast scraping can look like an attack.", ["Rate limiting", "Botnet", "I'm Under Attack mode"], "Denial-of-service attack"],
+    ["Botnet", "Cloudflare", "A group of internet-connected devices running bots under one operator's control, used for attacks, spam and fraud.", "Explains why traffic from many home IPs at once is not automatically trusted, and why proxy sourcing matters.", ["Residential proxy", "DDoS attack"], "Botnet"],
+    ["CAPTCHA", "Cloudflare", "A challenge-response test meant to tell humans from bots, such as distorted text or picture grids; a kind of reverse Turing test.", "Turnstile replaced the visible puzzle with mostly invisible checks; the purpose is the same.", ["Turnstile", "CAPTCHA solver", "Managed challenge"], "CAPTCHA"],
+    ["Machine learning", "Cloudflare", "Software that learns patterns from examples instead of following hand-written rules.", "Cloudflare's bot score and per-site models are trained on traffic seen across millions of sites.", ["Bot score", "Per-site ML models"], "Machine learning"],
+    ["API", "Infrastructure", "Application programming interface: a defined way for programs to talk to each other. A web API answers requests with data, usually JSON.", "Paid tiers (Browser Use, Firecrawl) are APIs you call with a key; many sites also have their own data APIs.", ["JSON", "Scraping API", "API key"], "API"],
+    ["API key", "Infrastructure", "A secret string that identifies your account when you call a paid API.", "Kept in .env and never committed: whoever has it can spend your credits.", ["API", "Environment variable"], "API key"],
+    ["Library", "Infrastructure", "Reusable code a program imports, such as curl_cffi or Playwright in Python.", "Each client in this course is a library, and its version affects the fingerprint.", ["Python", "curl_cffi"], "Library (computing)"],
+    ["Python", "Infrastructure", "The programming language the scraper is written in.", "Its libraries (requests, curl_cffi, Scrapling) are the clients this course compares.", ["Library", "curl_cffi"], "Python (programming language)"],
+    ["Open-source software", "Infrastructure", "Software whose source code is public and may be used, studied and changed.", "All clients and stealth browsers in this course are open source and free; only services cost money.", ["Library", "Scraping API"], "Open-source software"],
+    ["Command line", "Infrastructure", "Controlling a computer by typing commands in a terminal instead of clicking.", "The scraper, Docker and Git are all run from the terminal.", ["Environment variable", "Git and GitHub"], "Command-line interface"],
+    ["Environment variable", "Infrastructure", "A named setting a program reads from its surroundings, such as SCRAPER_PROXIES. A .env file lists them.", "How the scraper gets settings and API keys without putting them in code.", ["API key", "docker compose"], "Environment variable"],
+    ["Git and GitHub", "Infrastructure", "Git records the history of a project's files; GitHub hosts Git repositories online, public or private.", "How the scraper is stored, versioned and shared with collaborators.", ["Docker", "Container registry"], "Git"],
+    ["Virtual machine", "Infrastructure", "A complete simulated computer with its own operating system, running on real hardware.", "Containers are lighter because they share the host's Linux kernel. On a Mac, Docker Desktop runs one small Linux virtual machine to host them.", ["Docker", "Container", "Linux"], "Virtual machine"],
+    ["Linux", "Infrastructure", "A family of free, open-source operating systems. Most servers and every Docker container run it.", "Your scraper's image is Ubuntu Linux; headless Linux Chromium looks less human than Chrome on a Mac.", ["Docker image", "Virtual machine"], "Linux"],
+    ["Markdown", "Infrastructure", "A plain-text format with light markup: # for headings, * for lists.", "The scraper's output format, readable by people and by language models.", ["HTML"], "Markdown"],
     // Network and protocol
-    ["HTTP status code", "Network", "The three-digit result of a request: 200 OK, 403 Forbidden, 429 Too Many Requests, 503 Service Unavailable.", "Challenge pages often arrive as 403 or 503, but a 200 can still be a challenge or decoy page.", ["Challenge page", "AI Labyrinth"]],
-    ["TLS", "Network", "Transport Layer Security, the encryption under HTTPS. A connection starts with a handshake before any web request is sent.", "Cloudflare reads the handshake to tell which software you are using.", ["TLS handshake", "ClientHello"]],
-    ["TLS handshake", "Network", "The opening exchange in which client and server agree how to encrypt the connection.", "It is the first thing Cloudflare sees, before headers or cookies.", ["ClientHello", "JA3 / JA4"]],
+    ["HTTP status code", "Network", "The three-digit result of a request: 200 OK, 403 Forbidden, 429 Too Many Requests, 503 Service Unavailable.", "Challenge pages often arrive as 403 or 503, but a 200 can still be a challenge or decoy page.", ["Challenge page", "AI Labyrinth"], "List of HTTP status codes"],
+    ["TLS", "Network", "Transport Layer Security, the encryption under HTTPS. A connection starts with a handshake before any web request is sent.", "Cloudflare reads the handshake to tell which software you are using.", ["TLS handshake", "ClientHello"], "Transport Layer Security"],
+    ["TLS handshake", "Network", "The opening exchange in which client and server agree how to encrypt the connection.", "It is the first thing Cloudflare sees, before headers or cookies.", ["ClientHello", "JA3 / JA4"], "Transport Layer Security"],
     ["ClientHello", "Network", "The client's first handshake message: TLS versions, cipher suites, extensions and curves, in an order specific to the software.", "The raw material for the JA3 and JA4 fingerprints.", ["Cipher suite", "TLS extension", "GREASE"]],
-    ["Cipher suite", "Network", "A named set of encryption algorithms the client offers. Each library offers its own list in its own order.", "List and order are part of your fingerprint.", ["ClientHello"]],
+    ["Cipher suite", "Network", "A named set of encryption algorithms the client offers. Each library offers its own list in its own order.", "List and order are part of your fingerprint.", ["ClientHello"], "Cipher suite"],
     ["TLS extension", "Network", "Optional features announced in the ClientHello, such as SNI (the site name) and ALPN (the HTTP version).", "Which extensions appear, and in what order, identifies the client.", ["ALPN", "ClientHello"]],
     ["GREASE", "Network", "Random dummy values Chrome inserts into its ClientHello so servers learn to ignore unknown values.", "Claiming to be Chrome without GREASE is an impossible combination that Cloudflare flags.", ["JA3 / JA4"]],
     ["JA3 / JA4", "Network", "Methods that hash the ClientHello fields into a short fingerprint string.", "Cloudflare compares it with known browsers and with the user-agent you claim.", ["Fingerprint consistency", "curl_cffi"]],
-    ["ALPN", "Network", "A TLS extension in which client and server agree on the HTTP version, such as h2 for HTTP/2.", "Python requests offers only HTTP/1.1, which no modern Chrome would use here.", ["HTTP/2"]],
-    ["HTTP/2", "Network", "The binary, multiplexed version of HTTP that browsers use. The connection opens with SETTINGS frames.", "Its opening values form a second fingerprint next to TLS.", ["SETTINGS frame"]],
+    ["ALPN", "Network", "A TLS extension in which client and server agree on the HTTP version, such as h2 for HTTP/2.", "Python requests offers only HTTP/1.1, which no modern Chrome would use here.", ["HTTP/2"], "Application-Layer Protocol Negotiation"],
+    ["HTTP/2", "Network", "The binary, multiplexed version of HTTP that browsers use. The connection opens with SETTINGS frames.", "Its opening values form a second fingerprint next to TLS.", ["SETTINGS frame"], "HTTP/2"],
     ["SETTINGS frame", "Network", "The first HTTP/2 message, carrying values like header table size, stream limits and window size.", "Each browser uses its own values; library defaults match no browser.", ["HTTP/2", "JA3 / JA4"]],
-    ["User-Agent", "Network", "The header naming the browser and operating system.", "python-requests/2.x or HeadlessChrome is flagged instantly, and the user-agent must match the TLS fingerprint.", ["Client Hints", "Fingerprint consistency"]],
+    ["User-Agent", "Network", "The header naming the browser and operating system.", "python-requests/2.x or HeadlessChrome is flagged instantly, and the user-agent must match the TLS fingerprint.", ["Client Hints", "Fingerprint consistency"], "User-Agent header"],
     ["Client Hints", "Network", "Newer headers (sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform) that Chromium browsers send.", "Firefox never sends them, so Client Hints with a Firefox user-agent are a giveaway.", ["User-Agent", "Header order"]],
     ["Header order", "Network", "The sequence in which headers are sent. Each browser has a fixed order.", "Libraries that send headers in random or alphabetical order look automated.", ["Client Hints"]],
-    ["Cookie", "Network", "A small value a site stores in the client, which the client sends back on later requests.", "cf_clearance is a cookie; losing it means solving the challenge again.", ["cf_clearance", "Session"]],
+    ["Cookie", "Network", "A small value a site stores in the client, which the client sends back on later requests.", "cf_clearance is a cookie; losing it means solving the challenge again.", ["cf_clearance", "Session"], "HTTP cookie"],
     ["Session", "Network", "A run of requests sharing cookies, IP and identity.", "Cloudflare scores consistency across a session; changing IP mid-challenge resets trust.", ["Sticky session"]],
     // Cloudflare
-    ["Cloudflare", "Cloudflare", "A network and security company in front of roughly 20 percent of websites (over 24 million).", "The most common anti-bot system scrapers meet.", ["Reverse proxy", "Bot Management"]],
-    ["Reverse proxy", "Cloudflare", "A server that sits in front of a website and receives all its traffic first.", "Cloudflare can inspect and block every request before the site sees it.", ["Origin server", "Edge"]],
-    ["Edge", "Cloudflare", "Cloudflare's worldwide servers that answer visitors close to where they are.", "All bot checks run here.", ["Reverse proxy"]],
+    ["Cloudflare", "Cloudflare", "An American company whose CDN, DDoS protection and security services sit in front of roughly 20 percent of websites (over 24 million), acting as a reverse proxy.", "The most common anti-bot system scrapers meet.", ["Reverse proxy", "Bot Management"], "Cloudflare"],
+    ["Reverse proxy", "Cloudflare", "A server that sits in front of a website and receives all its traffic first.", "Cloudflare can inspect and block every request before the site sees it.", ["Origin server", "Edge"], "Reverse proxy"],
+    ["Edge", "Cloudflare", "Cloudflare's worldwide servers that answer visitors close to where they are.", "All bot checks run here.", ["Reverse proxy"], "Edge computing"],
     ["Origin server", "Cloudflare", "The website's own server behind Cloudflare.", "Its address is hidden; going around Cloudflare to reach it rarely works now.", ["Authenticated Origin Pulls"]],
-    ["WAF", "Cloudflare", "Web Application Firewall: rules that block attacks. Site owners can add their own.", "Custom WAF rules produce error 1020 and differ from site to site.", ["Error 1xxx"]],
+    ["WAF", "Cloudflare", "Web Application Firewall: rules that block attacks. Site owners can add their own.", "Custom WAF rules produce error 1020 and differ from site to site.", ["Error 1xxx"], "Web application firewall"],
     ["Bot Management", "Cloudflare", "Cloudflare's bot-detection product. It gives each request a bot score.", "The Enterprise tier adds detailed scores and JA3/JA4 checks.", ["Bot score"]],
     ["Bot score", "Cloudflare", "A number from 1 (certainly a bot) to 99 (certainly human) attached to each request.", "Low scores trigger challenges or blocks, depending on the site's settings.", ["Per-site ML models"]],
     ["Verified bots", "Cloudflare", "Known good crawlers such as Googlebot that Cloudflare lets through after checking their IP ranges.", "This is why faking a Googlebot user-agent fails.", ["IP reputation"]],
@@ -1463,15 +1566,15 @@ docker compose run --rm scraper --crawl urls.txt --out results/
     ["Authenticated Origin Pulls", "Cloudflare", "A setup where the origin accepts only connections carrying Cloudflare's certificate. Cloudflare Tunnel similarly hides the origin.", "Why calling the origin server directly mostly fails.", ["Origin server"]],
     ["Error 1xxx", "Cloudflare", "Cloudflare's own error codes, shown in the page body: 1005 network banned, 1009 country blocked, 1010 browser signature, 1015 rate limited, 1020 firewall rule.", "Each code points to a different layer; see the decoder table.", ["WAF", "Rate limiting"]],
     // Browser and automation
-    ["Headless browser", "Browser", "A real browser engine run without a window and controlled by code.", "Runs JavaScript challenges, but leaks automation traces unless patched.", ["Headful", "Stealth browser"]],
+    ["Headless browser", "Browser", "A real browser engine run without a window and controlled by code.", "Runs JavaScript challenges, but leaks automation traces unless patched.", ["Headful", "Stealth browser"], "Headless browser"],
     ["Headful", "Browser", "A browser running with a visible window.", "Some Turnstile flows pass headful when they fail headless; SeleniumBase's click needs it.", ["Headless browser"]],
     ["CDP", "Browser", "Chrome DevTools Protocol, the interface automation tools use to control Chrome.", "Lets tools inject patches before a page's own scripts run.", ["Playwright / Puppeteer"]],
-    ["Playwright / Puppeteer", "Browser", "Popular libraries that drive real browsers from code.", "Unmodified, they are detected through webdriver and HeadlessChrome.", ["navigator.webdriver"]],
-    ["Selenium / WebDriver", "Browser", "An older automation standard that controls browsers through a driver.", "Sets navigator.webdriver and leaves other traces.", ["Undetected ChromeDriver"]],
+    ["Playwright / Puppeteer", "Browser", "Popular libraries that drive real browsers from code.", "Unmodified, they are detected through webdriver and HeadlessChrome.", ["navigator.webdriver"], "Playwright (software)"],
+    ["Selenium / WebDriver", "Browser", "An older automation standard that controls browsers through a driver.", "Sets navigator.webdriver and leaves other traces.", ["Undetected ChromeDriver"], "Selenium (software)"],
     ["navigator.webdriver", "Browser", "A JavaScript property that is true when a browser is automated.", "The most common single giveaway checked by challenge scripts.", ["Stealth browser"]],
-    ["Browser fingerprint", "Browser", "The combination of screen, fonts, timezone, plugins, graphics card and more that identifies a device type.", "Every part must fit the browser and country you claim.", ["Canvas fingerprinting", "Fingerprint consistency"]],
-    ["Canvas fingerprinting", "Browser", "The page draws a hidden image and hashes the pixels. Results depend on GPU, fonts and anti-aliasing. Cloudflare uses Google's Picasso method.", "Headless Linux without a graphics card stands out.", ["WebGL"]],
-    ["WebGL", "Browser", "The browser's 3D graphics interface; it exposes the graphics card's name.", "Missing or odd values suggest a bot; disabling it is also suspicious.", ["Canvas fingerprinting"]],
+    ["Browser fingerprint", "Browser", "The combination of screen, fonts, timezone, plugins, graphics card and more that identifies a device type.", "Every part must fit the browser and country you claim.", ["Canvas fingerprinting", "Fingerprint consistency"], "Device fingerprint"],
+    ["Canvas fingerprinting", "Browser", "The page draws a hidden image and hashes the pixels. Results depend on GPU, fonts and anti-aliasing. Cloudflare uses Google's Picasso method.", "Headless Linux without a graphics card stands out.", ["WebGL"], "Canvas fingerprinting"],
+    ["WebGL", "Browser", "The browser's 3D graphics interface; it exposes the graphics card's name.", "Missing or odd values suggest a bot; disabling it is also suspicious.", ["Canvas fingerprinting"], "WebGL"],
     ["Stealth browser", "Browser", "A browser patched to hide automation signals: webdriver flag, user-agent, missing properties.", "The practical way through JavaScript challenges.", ["Camoufox", "Scrapling", "Stealth plugin"]],
     ["Stealth plugin", "Browser", "Add-ons such as puppeteer-extra-plugin-stealth that patch leaks from inside the page.", "Unchanged since 2023; Cloudflare now detects these patches.", ["Stealth browser"]],
     ["Patchright", "Browser", "A modified Playwright that removes automation traces in the driver itself, such as the detectable Runtime.enable call.", "The engine under Scrapling's StealthyFetcher, your tier 1.", ["Stealth browser", "CDP"]],
@@ -1483,17 +1586,17 @@ docker compose run --rm scraper --crawl urls.txt --out results/
     ["SeleniumBase", "Browser", "A Python test framework on Selenium. Its UC mode hides the driver while pages load and clicks Turnstile with the real mouse.", "Works, but the click needs a screen and each run opens a browser window.", ["Undetected ChromeDriver", "Headful"]],
     ["FlareSolverr", "Browser", "A self-hosted server (Docker) that opens a browser, waits out the Cloudflare challenge and returns HTML, cookies and user-agent over a simple HTTP API.", "Usable from any language or no-code tool such as n8n; limited on Turnstile.", ["Byparr", "Stealth browser"]],
     ["Byparr", "Browser", "A FlareSolverr-style challenge-solving server built on Camoufox.", "Highest success among the solvers ZenRows tested (92.2 percent), slower than FlareSolverr.", ["FlareSolverr", "Camoufox"]],
-    ["Docker", "Infrastructure", "Software that runs programs in sealed boxes (containers) that carry their own small Linux system and all their libraries.", "Lets other people run your scraper with two commands, the same on any computer.", ["Docker image", "Container", "Dockerfile"]],
+    ["Docker", "Infrastructure", "Software that runs programs in sealed boxes (containers) that carry their own Linux files and libraries but share the host's Linux kernel. On a Mac, Docker Desktop runs one small Linux virtual machine to provide that kernel.", "Lets other people run your scraper with two commands, the same on any computer.", ["Docker image", "Container", "Dockerfile"], "Docker (software)"],
     ["Dockerfile", "Infrastructure", "A text file with the steps to build a Docker image: the starting system, what to install, what to run.", "The recipe you share; each person builds their own image from it.", ["Docker image"]],
     ["Docker image", "Infrastructure", "The frozen, read-only package a Dockerfile builds: an app plus its own Linux system and libraries. Your scraper's image is 4.85 GB.", "Unlike a .dmg it does not install into your system; it runs sealed off in containers.", ["Container", "Dockerfile"]],
-    ["Container", "Infrastructure", "One running copy of a Docker image. Starts in seconds, is discarded afterwards; many can run at once.", "Its own files vanish when it stops, so results must go to a mounted folder.", ["Mounted folder", "Docker image"]],
+    ["Container", "Infrastructure", "One running copy of a Docker image. Starts in seconds, is discarded afterwards; many can run at once.", "Its own files vanish when it stops, so results must go to a mounted folder.", ["Mounted folder", "Docker image"], "Containerization (computing)"],
     ["Mounted folder", "Infrastructure", "A folder on your computer connected into a container (a volume or bind mount). Here: data/ appears inside as /data.", "Where crawl results, tier memory and Crawlee's files survive between runs.", ["Container"]],
     ["docker compose", "Infrastructure", "A Docker command that reads docker-compose.yml, so you type docker compose run --rm scraper URL instead of a long docker command with every option.", "Holds the folder mapping, .env loading and memory setting for the scraper.", ["Docker"]],
     ["Container registry", "Infrastructure", "An online store for built images, such as GitHub's, from which people download with docker pull.", "Not set up for the scraper; people build the image from the repository instead.", ["Docker image"]],
     ["Firecrawl", "Infrastructure", "A hosted scraping API: send a URL, get Markdown, HTML or JSON back, fetched with its own browsers and proxies. 1 credit per page; free tier 1,000 credits a month, paid from $19 for 5,000.", "Your tier 4. Adds other IPs and scale without running anything; most of its other features your scraper already has.", ["Scraping API"]],
     ["Scrapling", "Browser", "The Python library your scraper uses. Fetcher is curl_cffi HTTP (tier 0); StealthyFetcher is stealth Chromium with solve_cloudflare (tier 1).", "Already installed; both tiers come from it.", ["curl_cffi", "Escalation ladder"]],
     ["Sandbox detection", "Browser", "Checks that catch emulated browsers like JSDOM, for example a Node.js process object or patched function source.", "Why running the challenge outside a real browser fails.", ["JS challenge"]],
-    ["Obfuscation", "Browser", "Deliberately scrambled code. Cloudflare's challenge hides strings, flattens control flow and encrypts its second stage.", "Reverse-engineering it needs a custom AST-based tool, and keys rotate about every 30 minutes.", ["JS challenge"]],
+    ["Obfuscation", "Browser", "Deliberately scrambled code. Cloudflare's challenge hides strings, flattens control flow and encrypts its second stage.", "Reverse-engineering it needs a custom AST-based tool, and keys rotate about every 30 minutes.", ["JS challenge"], "Obfuscation (software)"],
     // Infrastructure
     ["curl_cffi", "Infrastructure", "Python access (through CFFI) to curl-impersonate. With impersonate=\"chrome\" it copies a real browser's TLS handshake, HTTP/2 settings and default headers. Version 0.15.0 is installed with Scrapling.", "Passes the network layers at HTTP speed, but cannot run JavaScript. Your tier 0.", ["curl-impersonate", "JA3 / JA4", "utls"]],
     ["curl-impersonate", "Infrastructure", "A modified curl rebuilt with Chrome's encryption library (BoringSSL) and configured to reproduce specific browser versions on the network.", "The engine inside curl_cffi.", ["curl_cffi", "CFFI"]],
@@ -1501,43 +1604,43 @@ docker compose run --rm scraper --crawl urls.txt --out results/
     ["Impersonation target", "Infrastructure", "The browser profile curl_cffi copies, such as chrome146, firefox147 or safari184. Plain \"chrome\" means the newest Chrome profile shipped.", "Should match the browser a cookie came from when you hand cf_clearance from a browser to curl_cffi.", ["curl_cffi", "cf_clearance"]],
     ["utls", "Infrastructure", "A Go library that sends a browser's exact ClientHello. curl-impersonate, tls-client and primp do the same in other languages.", "Same role as curl_cffi in other ecosystems.", ["curl_cffi"]],
     ["IP reputation", "Infrastructure", "A risk score for an address based on its network, history and country.", "Datacenter IPs start with a poor score.", ["Residential proxy", "ASN"]],
-    ["ASN", "Infrastructure", "Autonomous System Number: the ID of the network an IP belongs to, such as a hosting company or home ISP.", "Error 1005 bans a whole ASN, so changing IP inside it does not help.", ["IP reputation"]],
+    ["ASN", "Infrastructure", "Autonomous System Number: the ID of the network an IP belongs to, such as a hosting company or home ISP.", "Error 1005 bans a whole ASN, so changing IP inside it does not help.", ["IP reputation"], "Autonomous system (Internet)"],
     ["Datacenter proxy", "Infrastructure", "Cheap, fast IPs from cloud providers.", "Known to Cloudflare and challenged often.", ["Residential proxy"]],
-    ["Residential proxy", "Infrastructure", "IPs belonging to home internet connections, rented through proxy providers, usually paid per GB.", "Much better reputation, but it fixes only the IP layer.", ["Mobile proxy", "Sticky session"]],
+    ["Residential proxy", "Infrastructure", "IPs belonging to home internet connections, rented through proxy providers, usually paid per GB.", "Much better reputation, but it fixes only the IP layer. Ask how a provider recruits its IPs: some networks run on devices whose owners did not knowingly agree, which Wikipedia covers under botnets.", ["Mobile proxy", "Sticky session"], "Botnet"],
     ["Mobile proxy", "Infrastructure", "IPs from mobile carriers. Many real users share them, so they are rarely blocked.", "Highest trust and highest price.", ["Residential proxy"]],
     ["Proxy rotation", "Infrastructure", "Switching IP per request or per session.", "Rotating with the same bot fingerprint looks like one bot on many IPs.", ["Sticky session"]],
     ["Sticky session", "Infrastructure", "Keeping the same proxy IP for a whole session.", "Needed while solving a challenge and while reusing cf_clearance.", ["cf_clearance", "Session"]],
-    ["VPN", "Infrastructure", "A service that routes all of a computer's traffic through the provider's server, so websites see that server's IP.", "For Cloudflare it usually swaps a trusted home IP for a distrusted datacenter IP. Useful for country blocks, after a ban, or for testing.", ["Proxy", "Datacenter proxy", "IP reputation"]],
-    ["Proxy", "Infrastructure", "A server that forwards your traffic, so the website sees the proxy's IP instead of yours.", "For HTTPS it only relays an encrypted tunnel: it changes your IP, never your fingerprint.", ["HTTP CONNECT", "Residential proxy"]],
+    ["VPN", "Infrastructure", "A service that routes all of a computer's traffic through the provider's server, so websites see that server's IP.", "For Cloudflare it usually swaps a trusted home IP for a distrusted datacenter IP. Useful for country blocks, after a ban, or for testing.", ["Proxy", "Datacenter proxy", "IP reputation"], "Virtual private network"],
+    ["Proxy", "Infrastructure", "A server that forwards your traffic, so the website sees the proxy's IP instead of yours.", "For HTTPS it only relays an encrypted tunnel: it changes your IP, never your fingerprint.", ["HTTP CONNECT", "Residential proxy"], "Proxy server"],
     ["Forward proxy", "Infrastructure", "A proxy that sits in front of the client, such as the proxies scrapers rent. The opposite of a reverse proxy, which sits in front of a website, like Cloudflare.", "Explains why Cloudflare and your proxy are both called proxies.", ["Proxy", "Reverse proxy"]],
-    ["HTTP CONNECT", "Infrastructure", "The request an HTTP proxy uses to open a tunnel to the target site. Your TLS connection then runs through the tunnel untouched.", "Why the TLS fingerprint Cloudflare sees is still your own client's.", ["Proxy", "SOCKS5"]],
-    ["SOCKS5", "Infrastructure", "A lower-level proxy protocol that relays any connection. Carries HTTPS the same way as an HTTP proxy.", "Just another way to connect to the same kind of proxy.", ["HTTP CONNECT"]],
+    ["HTTP CONNECT", "Infrastructure", "The request an HTTP proxy uses to open a tunnel to the target site. Your TLS connection then runs through the tunnel untouched.", "Why the TLS fingerprint Cloudflare sees is still your own client's.", ["Proxy", "SOCKS5"], "HTTP tunnel"],
+    ["SOCKS5", "Infrastructure", "A lower-level proxy protocol that relays any connection. Carries HTTPS the same way as an HTTP proxy.", "Just another way to connect to the same kind of proxy.", ["HTTP CONNECT"], "SOCKS"],
     ["ISP proxy", "Infrastructure", "An IP hosted in a data centre but registered to a home internet provider's network. Also called static residential. Fast, and the IP does not change.", "Medium trust; good for long sessions that need one fixed address.", ["Residential proxy", "ASN"]],
-    ["Carrier-grade NAT", "Infrastructure", "Mobile carriers putting thousands of phones behind one public IP.", "Why mobile IPs are rarely blocked: blocking one blocks many real customers.", ["Mobile proxy"]],
+    ["Carrier-grade NAT", "Infrastructure", "Mobile carriers putting thousands of phones behind one public IP.", "Why mobile IPs are rarely blocked: blocking one blocks many real customers.", ["Mobile proxy"], "Carrier-grade NAT"],
     ["Proxy gateway", "Infrastructure", "The single address a residential provider gives you. It forwards each request out through one of its home connections; options like country and session ID usually go in the username.", "One address in your config, many exits behind it.", ["Residential proxy", "Geo-targeting"]],
-    ["Geo-targeting", "Infrastructure", "Choosing the country (sometimes city) of a proxy's exit IP.", "Needed for country-restricted sites (error 1009) and to keep IP country, locale and timezone consistent.", ["Fingerprint consistency"]],
+    ["Geo-targeting", "Infrastructure", "Choosing the country (sometimes city) of a proxy's exit IP.", "Needed for country-restricted sites (error 1009) and to keep IP country, locale and timezone consistent.", ["Fingerprint consistency"], "Geotargeting"],
     ["Bandwidth billing", "Infrastructure", "Residential and mobile proxies charge per gigabyte transferred, not per request.", "Browser pages cost far more than plain HTTP fetches, so try the cheap tier first.", ["Residential proxy"]],
     ["Fingerprint consistency", "Infrastructure", "Every signal (user-agent, TLS, HTTP/2, headers, locale, timezone, IP country) describing the same browser.", "The single principle most sources stress. Random spoofing creates impossible combinations.", ["JA3 / JA4", "Client Hints"]],
-    ["Rate limiting", "Infrastructure", "A cap on how many requests one client may send in a period. Shows up as 429 or Cloudflare 1015.", "The fix is to slow down, not to escalate to heavier tools.", ["Retry-After", "Exponential backoff"]],
+    ["Rate limiting", "Infrastructure", "A cap on how many requests one client may send in a period. Shows up as 429 or Cloudflare 1015.", "The fix is to slow down, not to escalate to heavier tools.", ["Retry-After", "Exponential backoff"], "Rate limiting"],
     ["Retry-After", "Infrastructure", "A response header telling you how long to wait before trying again.", "Honour it on 429 responses.", ["Rate limiting"]],
-    ["Exponential backoff", "Infrastructure", "Waiting longer after each failure: 1 s, then 2 s, then 4 s.", "Your scraper does this for network errors.", ["Rate limiting"]],
-    ["robots.txt", "Infrastructure", "A file at a site's root that says which paths crawlers may visit, sometimes with a Crawl-delay.", "Your scraper honours it in crawl mode. Ignoring it raises legal and ethical risk.", ["Terms of service"]],
+    ["Exponential backoff", "Infrastructure", "Waiting longer after each failure: 1 s, then 2 s, then 4 s.", "Your scraper does this for network errors.", ["Rate limiting"], "Exponential backoff"],
+    ["robots.txt", "Infrastructure", "A file at a site's root that says which paths crawlers may visit, sometimes with a Crawl-delay.", "Your scraper honours it in crawl mode. Ignoring it raises legal and ethical risk.", ["Terms of service"], "Robots.txt"],
     ["Escalation ladder", "Infrastructure", "Trying the cheapest fetch method first and moving to heavier ones only when blocked.", "The design of your scraper: tiers 0 to 4, with per-domain memory of the winning tier.", ["Scrapling", "Scraping API"]],
     ["Scraping API", "Infrastructure", "A hosted service that fetches pages for you and handles proxies and challenges: ZenRows, ScrapingBee, Firecrawl, Browserless.", "Simple and reliable for a per-request fee.", ["Escalation ladder"]],
-    ["CAPTCHA solver", "Infrastructure", "A paid service (2Captcha, CapSolver) where people or models solve a CAPTCHA and return the token.", "Takes 5 to 15 s and costs per solve. Useless if your IP or fingerprint is already flagged.", ["Turnstile"]],
-    ["SPA", "Infrastructure", "Single-page app: a site whose content is built by JavaScript in the browser. The first HTML is an almost empty shell.", "Plain HTTP gets the shell; look for embedded data before starting a browser.", ["Embedded data"]],
-    ["Embedded data", "Infrastructure", "Data shipped inside the HTML for the app to use: __NEXT_DATA__, __NUXT__, __INITIAL_STATE__, JSON-LD.", "Structured data without a browser.", ["SPA", "XHR interception"]],
-    ["XHR interception", "Infrastructure", "Capturing the JSON responses a page fetches while it loads.", "Clean data with no HTML clutter.", ["Embedded data"]],
-    ["Wayback Machine", "Infrastructure", "The Internet Archive's store of past snapshots of web pages.", "A free source when slightly old data is acceptable.", ["RSS and sitemaps"]],
-    ["RSS and sitemaps", "Infrastructure", "Machine-readable lists of a site's articles (/feed/) and URLs (/sitemap.xml).", "Often available even when the pages themselves are protected.", ["Wayback Machine"]],
-    ["MCP", "Infrastructure", "Model Context Protocol, a way to give AI assistants such as Claude extra tools.", "Several scrapers ship MCP servers so an agent can fetch protected pages.", ["Scraping API"]],
+    ["CAPTCHA solver", "Infrastructure", "A paid service (2Captcha, CapSolver) where people or models solve a CAPTCHA and return the token.", "Takes 5 to 15 s and costs per solve. Useless if your IP or fingerprint is already flagged.", ["Turnstile"], "CAPTCHA"],
+    ["SPA", "Infrastructure", "Single-page app: a site whose content is built by JavaScript in the browser. The first HTML is an almost empty shell.", "Plain HTTP gets the shell; look for embedded data before starting a browser.", ["Embedded data"], "Single-page application"],
+    ["Embedded data", "Infrastructure", "Data shipped inside the HTML for the app to use: __NEXT_DATA__, __NUXT__, __INITIAL_STATE__, JSON-LD.", "Structured data without a browser.", ["SPA", "XHR interception"], "JSON-LD"],
+    ["XHR interception", "Infrastructure", "Capturing the JSON responses a page requests in the background (with XMLHttpRequest or fetch) while it loads.", "Clean data with no HTML clutter.", ["Embedded data"], "XMLHttpRequest"],
+    ["Wayback Machine", "Infrastructure", "The Internet Archive's store of past snapshots of web pages.", "A free source when slightly old data is acceptable.", ["RSS and sitemaps"], "Wayback Machine"],
+    ["RSS and sitemaps", "Infrastructure", "Machine-readable lists of a site's articles (/feed/) and URLs (/sitemap.xml).", "Often available even when the pages themselves are protected.", ["Wayback Machine"], "Sitemaps"],
+    ["MCP", "Infrastructure", "Model Context Protocol, a way to give AI assistants such as Claude extra tools.", "Several scrapers ship MCP servers so an agent can fetch protected pages.", ["Scraping API"], "Model Context Protocol"],
     // Legal
-    ["Terms of service", "Legal", "The rules a site sets for its use, often including scraping.", "Breaking them can create legal risk even for public data.", ["CFAA"]],
-    ["CFAA", "Legal", "The US Computer Fraud and Abuse Act, which covers unauthorised access to computer systems.", "Circumventing access controls on non-public content may fall under it.", ["hiQ v. LinkedIn"]],
-    ["hiQ v. LinkedIn", "Legal", "A US court case cited as finding that scraping publicly accessible data is generally legal.", "It does not cover breaking terms of service, personal data or access controls.", ["CFAA", "GDPR"]],
-    ["GDPR", "Legal", "The EU data protection law.", "Scraping personal data needs a lawful basis.", ["Terms of service"]],
+    ["Terms of service", "Legal", "The rules a site sets for its use, often including scraping.", "Breaking them can create legal risk even for public data.", ["CFAA"], "Terms of service"],
+    ["CFAA", "Legal", "The US Computer Fraud and Abuse Act, which covers unauthorised access to computer systems.", "Circumventing access controls on non-public content may fall under it.", ["hiQ v. LinkedIn"], "Computer Fraud and Abuse Act"],
+    ["hiQ v. LinkedIn", "Legal", "A US case in which the Ninth Circuit (2019, reaffirmed 2022) found that scraping publicly accessible profiles is likely not unauthorised access under the CFAA.", "hiQ was later found to have breached LinkedIn's user agreement and the case ended in a settlement, so terms of service still matter. It also does not cover personal data or access controls.", ["CFAA", "GDPR"], "HiQ Labs v. LinkedIn"],
+    ["GDPR", "Legal", "The EU data protection law.", "Scraping personal data needs a lawful basis.", ["Terms of service"], "General Data Protection Regulation"],
   ];
-  const CATS = ["All", "Network", "Cloudflare", "Browser", "Infrastructure", "Legal"];
+  const CATS = ["All", "Basics", "Network", "Cloudflare", "Browser", "Infrastructure", "Legal"];
   let gCat = "All";
   const gList = $("g-list"), gSearch = $("g-search"), gCount = $("g-count");
   const catBox = $("g-cats");
@@ -1548,13 +1651,14 @@ docker compose run --rm scraper --crawl urls.txt --out results/
     b.addEventListener("click", () => { gCat = c; [...catBox.children].forEach((x) => x.setAttribute("aria-pressed", String(x.textContent === c))); renderG(); });
     catBox.appendChild(b);
   });
+  const wikiUrl = (t) => "https://en.wikipedia.org/wiki/" + encodeURIComponent(t.replace(/ /g, "_"));
   const slug = (s) => "t-" + s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
   function renderG(flash) {
     const q = gSearch.value.trim().toLowerCase();
     const items = G.filter(([t, c, d, w]) => (gCat === "All" || c === gCat) && (!q || (t + " " + d + " " + w).toLowerCase().includes(q)));
     gCount.textContent = `${items.length} of ${G.length} terms`;
-    gList.innerHTML = items.map(([t, c, d, w, rel]) => `<article class="term${flash === t ? " flash" : ""}" id="${slug(t)}">
-      <div class="c">${esc(c)}</div><h3>${esc(t)}</h3><p>${esc(d)}</p><p class="why"><b>Why it matters:</b> ${esc(w)}</p>
+    gList.innerHTML = items.map(([t, c, d, w, rel, wk]) => `<article class="term${flash === t ? " flash" : ""}" id="${slug(t)}">
+      <div class="c">${esc(c)}</div><h3>${esc(t)}</h3><p>${esc(d)}</p><p class="why"><b>Why it matters:</b> ${esc(w)}</p>${wk ? `<p class="why"><a class="wk" href="${wikiUrl(wk)}" target="_blank" rel="noopener">Wikipedia: ${esc(wk)}</a></p>` : ""}
       ${rel && rel.length ? `<div class="rel"><span class="tag">see</span>${rel.map((r) => `<button type="button" data-rel="${esc(r)}">${esc(r)}</button>`).join("")}</div>` : ""}
     </article>`).join("") || `<p class="muted">No term matches "${esc(q)}". Try a shorter word.</p>`;
     gList.querySelectorAll("[data-rel]").forEach((b) => b.addEventListener("click", () => {
@@ -1631,6 +1735,9 @@ docker compose run --rm scraper --crawl urls.txt --out results/
 
   /* ================= Course shell: lesson menu, one lesson at a time, progress ================= */
   const COURSE = [
+    { id: "web-basics", title: "Web basics", group: "Start here",
+      learn: ["The seven steps of loading a web page, from URL to DOM", "Which steps Cloudflare can see and judge", "The everyday words (IP, DNS, TLS, HTTP, HTML, JavaScript, API) the course builds on"],
+      take: ["A page load goes URL, DNS, TCP, TLS, HTTP request, response, then JavaScript builds the DOM.", "Cloudflare sees the IP, the TLS handshake and the HTTP request before any page code runs.", "Challenges are JavaScript, so they only run in a client with a browser engine.", "Cloudflare is a reverse proxy: DNS sends every visitor to it first."] },
     { id: "big-picture", title: "The big picture", group: "Lessons",
       learn: ["Why Cloudflare treats any unknown scraper as a possible threat", "The idea of layered checks", "What all ten sources agree on"],
       take: ["Cloudflare judges every request in layers, and passing one layer says nothing about the next.", "What works is one consistent identity across all layers.", "A status of 200 is not proof you got the page.", "First check whether a site is really behind Cloudflare (cf-ray header)."] },
@@ -1660,7 +1767,7 @@ docker compose run --rm scraper --crawl urls.txt --out results/
       take: ["v3 is a plan; v2.2 (tier 0, solver, detector fix) is what is built.", "Each failure type gets its own fix: wait, extract, solve, switch IP or switch engine.", "v3 aims to get through Cloudflare reliably by consistent identity, not by trickery.", "Phases 1 and 2 bring most of the value."] },
     { id: "docker", title: "Docker and sharing", group: "Lessons",
       learn: ["What a Dockerfile, an image and a container are", "How an image differs from a .dmg file", "How other people get the scraper running on their computer"],
-      take: ["Dockerfile is the recipe, the image is the frozen box, a container is one running copy.", "Unlike a .dmg, an image carries its own Linux system and runs sealed off, on any computer with Docker.", "Results survive only in the mounted data/ folder.", "Share the repository, not the image: invite people on GitHub, they build it themselves.", "Docker suits sharing and servers; on your own Mac the native install is faster."] },
+      take: ["Dockerfile is the recipe, the image is the frozen box, a container is one running copy.", "Unlike a .dmg, an image carries its own Linux files and libraries and runs sealed off, on any computer with Docker (on a Mac inside a small Linux virtual machine).", "Results survive only in the mounted data/ folder.", "Share the repository, not the image: invite people on GitHub, they build it themselves.", "Docker suits sharing and servers; on your own Mac the native install is faster."] },
     { id: "quiz", title: "Check yourself", group: "Practice" },
     { id: "codes", title: "Error codes", group: "Reference" },
     { id: "tools", title: "Tools by layer", group: "Reference" },
@@ -1707,12 +1814,12 @@ docker compose run --rm scraper --crawl urls.txt --out results/
   const side = document.getElementById("side");
   function renderSide(current) {
     const count = lessons.filter((l) => done[l.id]).length;
-    const groups = ["Lessons", "Practice", "Reference"];
+    const groups = ["Start here", "Lessons", "Practice", "Reference"];
     const wasOpen = side.querySelector("details") ? side.querySelector("details").open : !matchMedia("(max-width: 900px)").matches;
     side.innerHTML = `<details ${wasOpen ? "open" : ""}><summary>Course menu</summary>
       <div class="prog"><div class="bar"><i style="width:${(count / lessons.length) * 100}%"></i></div><span>${count} of ${lessons.length} lessons understood</span></div>
       ${groups.map((g) => `<div class="grp">${g}</div><ol>${COURSE.filter((c) => c.group === g).map((c) => {
-        const n = g === "Lessons" ? String(lessons.indexOf(c) + 1) : "";
+        const n = g === "Lessons" ? String(lessons.indexOf(c) + 1) : g === "Start here" ? "0" : "";
         return `<li><a href="#${c.id}" ${c.id === current ? 'aria-current="page"' : ""}><span class="num">${n}</span><span>${esc(c.title)}</span><span class="tick">${done[c.id] ? "done" : ""}</span></a></li>`;
       }).join("")}</ol>`).join("")}
     </details>`;
