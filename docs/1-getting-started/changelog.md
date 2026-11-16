@@ -2,6 +2,12 @@
 
 What each version added, file by file. Each version has a git tag; `git switch --detach <tag>` shows the code exactly as it was. Documents for each version are in [`docs/2-versions/`](../2-versions/).
 
+## Unreleased
+
+Added:
+- `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `.env.example`: run the scraper in a container; output in `./data`
+- `docs/1-getting-started/docker.md`, `docs/1-getting-started/share-with-others.md`
+
 ## v3: layer-aware ladder (planned, not built)
 
 Design and build plan only: [`docs/2-versions/v3-layer-aware-ladder/`](../2-versions/v3-layer-aware-ladder/).

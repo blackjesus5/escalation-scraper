@@ -7,6 +7,8 @@ docs/
   1-getting-started/
     overview.md                     start here: how the scraper works, history, known limits
     install.md                      install commands for every tier and optional tool
+    docker.md                       run it in a container
+    share-with-others.md            how other people can install it
     changelog.md                    what each version added, file by file
   2-versions/
     v1-escalation-ladder/           OLD   built 2026-07-08    the 4-tier ladder
@@ -19,7 +21,7 @@ docs/
 
 | Folder | What is inside | Git tag |
 |---|---|---|
-| [`1-getting-started/`](1-getting-started/) | [`overview.md`](1-getting-started/overview.md), [`install.md`](1-getting-started/install.md), [`changelog.md`](1-getting-started/changelog.md) | — |
+| [`1-getting-started/`](1-getting-started/) | [`overview.md`](1-getting-started/overview.md), [`install.md`](1-getting-started/install.md), [`docker.md`](1-getting-started/docker.md), [`share-with-others.md`](1-getting-started/share-with-others.md), [`changelog.md`](1-getting-started/changelog.md) | — |
 | [`2-versions/v1-escalation-ladder/`](2-versions/v1-escalation-ladder/) | README, `build-plan.md` | `v1.0` |
 | [`2-versions/v2-crawl-mode/`](2-versions/v2-crawl-mode/) | README, `build-plan.md`, `architecture-pages/` (three animated pages describing v2.1) | `v2.0`, `v2.1` |
 | [`2-versions/v2.2-cloudflare-fixes/`](2-versions/v2.2-cloudflare-fixes/) | README: what changed, why, live results | `v2.2` |

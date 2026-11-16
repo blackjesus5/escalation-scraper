@@ -10,13 +10,15 @@ New here? Read [`docs/1-getting-started/overview.md`](docs/1-getting-started/ove
 Scraper/
   README.md                          this page: what it is, options, configuration
   pyproject.toml, .gitignore         Python package setup
+  Dockerfile, docker-compose.yml     run it in a container (see docs/1-getting-started/docker.md)
+  .env.example                       template for optional settings and API keys
   scraper/                           the code, current version (v2.2)
     tiers/                           one file per fetch tier (0 HTTP … 4 Firecrawl)
     ops/                             crawl helpers: robots.txt, rate limit, proxies, retry
   tests/                             offline tests, mirroring scraper/
   .claude/                           Claude Code /scrape skill
   docs/
-    1-getting-started/               overview, install guide, changelog
+    1-getting-started/               overview, install (native and Docker), sharing, changelog
     2-versions/                      one folder per version: v1, v2 (crawl mode), v2.2 (current), v3 (planned)
     3-cloudflare-research/           summaries of 10 sources on scraping Cloudflare sites + analysis of this scraper
     4-teaching-tools/                offline course and visual map (open the .html files in a browser)
@@ -25,7 +27,7 @@ Scraper/
 
 | Folder | Start with |
 |---|---|
-| [`docs/1-getting-started/`](docs/1-getting-started/) | [`overview.md`](docs/1-getting-started/overview.md), then [`install.md`](docs/1-getting-started/install.md) |
+| [`docs/1-getting-started/`](docs/1-getting-started/) | [`overview.md`](docs/1-getting-started/overview.md), then [`install.md`](docs/1-getting-started/install.md) or [`docker.md`](docs/1-getting-started/docker.md); to give it to others: [`share-with-others.md`](docs/1-getting-started/share-with-others.md) |
 | [`docs/2-versions/`](docs/2-versions/) | the README in each version folder; v3 has [`design.md`](docs/2-versions/v3-layer-aware-ladder/design.md) and [`build-plan-phases-1-2.md`](docs/2-versions/v3-layer-aware-ladder/build-plan-phases-1-2.md) |
 | [`docs/3-cloudflare-research/`](docs/3-cloudflare-research/) | [`all-summaries.md`](docs/3-cloudflare-research/all-summaries.md) |
 | [`docs/4-teaching-tools/`](docs/4-teaching-tools/) | [`cloudflare-scraping-course.html`](docs/4-teaching-tools/cloudflare-scraping-course.html) |
@@ -38,6 +40,13 @@ Each version is tagged in git (`v1.0`, `v2.0`, `v2.1`, `v2.2`); `git switch --de
 For a visual, animated overview of the architecture as of v2.1 (tiers 1–4, before tier 0 was added in v2.2), open [`docs/2-versions/v2-crawl-mode/architecture-pages/architecture-overview-latest.html`](docs/2-versions/v2-crawl-mode/architecture-pages/architecture-overview-latest.html) in a browser. For the current state including tier 0 and the Cloudflare solver, see [`docs/1-getting-started/overview.md`](docs/1-getting-started/overview.md) and the teaching tools in [`docs/4-teaching-tools/`](docs/4-teaching-tools/).
 
 ## Install
+
+Two ways: a native Python install (below and [`install.md`](docs/1-getting-started/install.md)) or Docker, which needs nothing but Docker:
+
+    docker compose build
+    docker compose run --rm scraper https://example.com      # see docs/1-getting-started/docker.md
+
+Native install:
 
 Full step-by-step commands (prerequisites, optional tools, checks): see [`docs/1-getting-started/install.md`](docs/1-getting-started/install.md).
 
