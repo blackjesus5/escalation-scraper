@@ -77,7 +77,7 @@ Scraper/
       v3-layer-aware-ladder/         NEW  planned     design.md + build-plan-phases-1-2.md
     3-cloudflare-research/           NEW  all-summaries.md, sources/ (one file per source), analysis-of-this-scraper.md
     4-teaching-tools/                NEW  cloudflare-scraping-course.html, scraper-escalation-map.html (offline)
-  ux-research/                       UX design research collected with the scraper (separate use)
+  ui-design-research/                UI design reference library collected with the scraper (separate use)
 ```
 
 The code is one codebase that changes with each version; each version has a git tag (`v1.0`, `v2.0`, `v2.1`, `v2.2`), and `git switch --detach <tag>` shows the code exactly as it was.

@@ -43,4 +43,4 @@ git switch --detach v1.0   # code exactly as it was at v1
 git switch main            # back to the current version
 ```
 
-The `ux-research/` folder at the repository root is separate: UX design research that was collected with the scraper.
+The `ui-design-research/` folder at the repository root is separate: a UI design reference library (trends, design schools, example sites) collected with the scraper.
