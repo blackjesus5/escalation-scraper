@@ -1,6 +1,6 @@
 # v2.2: Cloudflare fixes (built 2026-11-16, tag `v2.2`, current version)
 
-Built from the findings of the [Cloudflare research](../../cloudflare-research/), specifically the [analysis of this scraper](../../cloudflare-research/sources/99-scraper-analysis.md).
+Built from the findings of the [Cloudflare research](../../3-cloudflare-research/), specifically the [analysis of this scraper](../../3-cloudflare-research/analysis-of-this-scraper.md).
 
 ## What the analysis found
 
@@ -16,7 +16,7 @@ Built from the findings of the [Cloudflare research](../../cloudflare-research/)
 | New tier 0 | `scraper/tiers/tier0_http.py` | Plain HTTP through curl_cffi impersonating Chrome; subclasses tier 1 for block, PDF and proxy handling. `SCRAPER_ENABLE_HTTP=false` turns it off. |
 | Config, wiring | `scraper/config.py`, `scraper/orchestrator.py` | `enable_http`; tier 0 shares the proxy pool. |
 | Tests | `tests/test_detect.py`, `tests/tiers/test_tier0_http.py`, `tests/tiers/test_tier1_stealth.py`, `tests/test_config.py`, `tests/test_orchestrator.py` | 88 → 106 tests, including the real false positives as cases. |
-| Install guide | `INSTALL.md` | Step-by-step setup for free and paid tiers and optional tools. |
+| Install guide | `docs/1-getting-started/install.md` | Step-by-step setup for free and paid tiers and optional tools. |
 
 ## Live results (paid tiers switched off)
 

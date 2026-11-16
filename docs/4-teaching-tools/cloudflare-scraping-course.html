@@ -569,7 +569,7 @@ curl -X POST http://localhost:8191/v1 -H "Content-Type: application/json" \
       </tbody>
     </table>
   </div>
-  <p class="muted">ZenRows ran these tests themselves and does not state the versions or targets, so treat the numbers as a rough ranking. In your own live test, Scrapling passed the Cloudflare practice page. All four tools are free; install commands are in <code>INSTALL.md</code>.</p>
+  <p class="muted">ZenRows ran these tests themselves and does not state the versions or targets, so treat the numbers as a rough ranking. In your own live test, Scrapling passed the Cloudflare practice page. All four tools are free; install commands are in <code>docs/1-getting-started/install.md</code>.</p>
 </section>
 
 <section id="proxies" aria-labelledby="h-proxies">
@@ -758,7 +758,7 @@ curl -X POST http://localhost:8191/v1 -H "Content-Type: application/json" \
           <tr><td><b>curl_cffi</b></td><td>Python library</td><td><span class="y">free</span></td><td>installed (0.15.0), tier 0</td></tr>
           <tr><td><b>Playwright + Crawlee</b></td><td>Python libraries driving Chromium</td><td><span class="y">free</span></td><td>installed (1.61.0, 1.8.1), tier 2</td></tr>
           <tr><td><b>Scrapling + Patchright</b></td><td>Python libraries: stealth browser and solver</td><td><span class="y">free</span></td><td>installed (0.4.10, 1.61.1), tier 1</td></tr>
-          <tr><td><b>Camoufox, SeleniumBase, FlareSolverr, crawl4ai</b></td><td>Open-source alternatives</td><td><span class="y">free</span></td><td>not used; optional in INSTALL.md</td></tr>
+          <tr><td><b>Camoufox, SeleniumBase, FlareSolverr, crawl4ai</b></td><td>Open-source alternatives</td><td><span class="y">free</span></td><td>not used; optional in docs/1-getting-started/install.md</td></tr>
           <tr><td><b>Residential or mobile proxies</b></td><td>Rented IP addresses</td><td><span class="n">paid</span> about $5–15 or $15–30 per GB</td><td>only if <code>SCRAPER_PROXIES</code> is set</td></tr>
           <tr><td><b>Browser Use Cloud</b></td><td>Cloud browser agent</td><td><span class="n">paid</span> per run, capped at $0.50</td><td>tier 3, off unless <code>SCRAPER_ENABLE_AGENT=true</code></td></tr>
           <tr><td><b>Firecrawl</b></td><td>Scraping API</td><td><span class="p">free tier with limits</span>, paid with a key</td><td>tier 4, off unless <code>SCRAPER_ENABLE_API=true</code></td></tr>
@@ -768,7 +768,7 @@ curl -X POST http://localhost:8191/v1 -H "Content-Type: application/json" \
       </table>
     </div>
     <p>The libraries that connect to paid services (<code>browser-use-sdk</code>, <code>firecrawl-py</code>) are free to install. You pay the service when they call it.</p>
-    <p><b>In practice:</b> with the paid tiers off and no proxies set, your scraper runs entirely free on tiers 0, 1 and 2, including the Cloudflare solver. Money comes in only for proxies when your own IP is blocked, or for tiers 3 and 4 on the hardest sites. Install commands for everything are in <code>INSTALL.md</code> in the Scraper folder.</p>
+    <p><b>In practice:</b> with the paid tiers off and no proxies set, your scraper runs entirely free on tiers 0, 1 and 2, including the Cloudflare solver. Money comes in only for proxies when your own IP is blocked, or for tiers 3 and 4 on the hardest sites. Install commands for everything are in <code>docs/1-getting-started/install.md</code> in the Scraper folder.</p>
   </div>
 
   <div class="panel">
@@ -834,7 +834,7 @@ curl -X POST http://localhost:8191/v1 -H "Content-Type: application/json" \
 <section id="v3" aria-labelledby="h-v3">
   <div class="eyebrow">Lesson 9 · Your scraper's next version</div>
   <h2 id="h-v3">The v3 plan</h2>
-  <p>v3 is the planned next version of your escalation-ladder scraper. It turns the lessons above into one tool. <b>It is a plan, not built yet.</b> The design and the step-by-step build plan are in <code>docs/versions/v3-layer-aware-ladder/</code> in the Scraper repo.</p>
+  <p>v3 is the planned next version of your escalation-ladder scraper. It turns the lessons above into one tool. <b>It is a plan, not built yet.</b> The design and the step-by-step build plan are in <code>docs/2-versions/v3-layer-aware-ladder/</code> in the Scraper repo.</p>
 
   <div class="tbl">
     <table style="min-width:560px">
@@ -988,7 +988,7 @@ curl -X POST http://localhost:8191/v1 -H "Content-Type: application/json" \
 </div>
 
 <footer>
-  <div>Built from: #1 Medium "Web Scraping Part 5", #2 n8n community thread, #3 Browserless, #4 Reddit r/TechSEO, #5 ZenRows, #6 ScrapingBee, #7 PhantomCrawl on dev.to, #8 Cloudflare Browser Run docs, #9 fastCRW, #10 webclaw. Full summaries are in <code>docs/cloudflare-research/link-summaries.md</code> in the Scraper repo; an offline copy of this page is in <code>docs/teaching-tools/</code>.</div>
+  <div>Built from: #1 Medium "Web Scraping Part 5", #2 n8n community thread, #3 Browserless, #4 Reddit r/TechSEO, #5 ZenRows, #6 ScrapingBee, #7 PhantomCrawl on dev.to, #8 Cloudflare Browser Run docs, #9 fastCRW, #10 webclaw. Full summaries are in <code>docs/3-cloudflare-research/all-summaries.md</code> in the Scraper repo; an offline copy of this page is in <code>docs/4-teaching-tools/</code>.</div>
   <div>This primer explains how detection works so you can make informed choices. Check each site's terms of service and the law where you operate before scraping it.</div>
 </footer>
 </div>

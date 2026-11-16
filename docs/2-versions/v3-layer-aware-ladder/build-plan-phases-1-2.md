@@ -8,10 +8,10 @@
 
 **Tech Stack:** Python 3.11, stdlib (`re`, `json`, `enum`, `email.utils`, `asyncio`, `time`, `urllib.parse`), pydantic-settings, pytest + pytest-asyncio. No new dependencies.
 
-**Design source:** `docs/versions/v3-layer-aware-ladder/2026-11-16-v3-layer-aware-ladder-design.md`, sections 3 and 4.1–4.4. This plan covers **phases 1 and 2** of that design. Phases 3–6 are scoped at the end and each gets its own plan once these land, because they depend on live behaviour (proxy provider, Scrapling session reuse) that should be verified first.
+**Design source:** `docs/2-versions/v3-layer-aware-ladder/design.md`, sections 3 and 4.1–4.4. This plan covers **phases 1 and 2** of that design. Phases 3–6 are scoped at the end and each gets its own plan once these land, because they depend on live behaviour (proxy provider, Scrapling session reuse) that should be verified first.
 
 **Conventions in this repo:**
-- Run everything from `escalation-scraper` with the venv active (`source .venv/bin/activate`). See `INSTALL.md`.
+- Run everything from `escalation-scraper` with the venv active (`source .venv/bin/activate`). See `docs/1-getting-started/install.md`.
 - Tests are offline: tiers take injectable `fetch_fn` / `render_fn` fakes. `tests/conftest.py` strips `SCRAPER_*` env vars, so tests see defaults.
 - `Settings(_env_file=None, ...)` in tests, never the real `.env`.
 - Work on a branch, e.g. `git switch -c feat/v3-phase1-2`.
@@ -1243,7 +1243,7 @@ git commit -m "feat(v3): pin a starting tier per site with SCRAPER_PINS"
 ### Task 12: Document phase 2 and check it live
 
 **Files:**
-- Modify: `README.md` (configure section), `INSTALL.md` (`.env` template in section 5)
+- Modify: `README.md` (configure section), `docs/1-getting-started/install.md` (`.env` template in section 5)
 
 - [ ] **Step 1: Add to the README's ops/crawl options block:**
 
@@ -1255,7 +1255,7 @@ git commit -m "feat(v3): pin a starting tier per site with SCRAPER_PINS"
 
 and one sentence under the verdict table: "Tier 0 answers JavaScript-rendered pages from embedded framework data (`__NEXT_DATA__`, `__NUXT_DATA__`, `window.__INITIAL_STATE__`) when present; the result has `meta.source = "embedded"` and the data in `json`."
 
-- [ ] **Step 2: Add the same three variables to the `.env` template in `INSTALL.md` section 5.**
+- [ ] **Step 2: Add the same three variables to the `.env` template in `docs/1-getting-started/install.md` section 5.**
 
 - [ ] **Step 3: Live checks**
 
@@ -1271,7 +1271,7 @@ Expected: tier `1` and roughly 30,000 characters (comments included), against ab
 
 ```bash
 python -m pytest -q
-git add README.md INSTALL.md
+git add README.md docs/1-getting-started/install.md
 git commit -m "docs(v3): pins, rate-limit settings, embedded data"
 ```
 
@@ -1286,13 +1286,13 @@ git merge --no-ff feat/v3-phase1-2 -m "Merge v3 phases 1-2: verdicts, rate-limit
 
 # Phases 3–6: scope for their own plans
 
-Each depends on behaviour that should be checked live first, so each gets its own plan after phases 1–2 land. Design reference: `docs/versions/v3-layer-aware-ladder/2026-11-16-v3-layer-aware-ladder-design.md` §4.
+Each depends on behaviour that should be checked live first, so each gets its own plan after phases 1–2 land. Design reference: `docs/2-versions/v3-layer-aware-ladder/design.md` §4.
 
 | Phase | Scope | Verify first |
 |---|---|---|
 | 3 | `DomainProfile` replacing `TierMemory` (migrate `.scraper_memory.json`), sticky proxy per site, `locale`/`timezone_id` matched to the proxy country, BLOCKED_IP rotates the site's proxy once before paid tiers, `SCRAPER_MAX_SPEND_USD` budget | Which proxy provider; how it encodes sticky sessions and country in the username |
 | 4 | Session store: one `AsyncStealthySession` per site during `--crawl`, persistent `user_data_dir` under `storage/profiles/<domain>/`, optional `cf_clearance` hand-off to tier 0 | That Scrapling's session keeps cookies across fetches; which `impersonate` target matches the Patchright Chromium version |
-| 5 | Tier 2 as `StealthyFetcher(real_chrome=True)`; XHR capture via `page_setup`; `ops/discover.py` (feeds, sitemaps, `--discover`, `--wayback`) | Google Chrome installed (`INSTALL.md` §4); benchmark baseline from phase 6 |
+| 5 | Tier 2 as `StealthyFetcher(real_chrome=True)`; XHR capture via `page_setup`; `ops/discover.py` (feeds, sitemaps, `--discover`, `--wayback`) | Google Chrome installed (`docs/1-getting-started/install.md` §4); benchmark baseline from phase 6 |
 | 6 | `bench/targets.csv`, `python -m scraper.bench`, saved real-page fixtures in `tests/fixtures/` | None; can start any time and is useful before phase 5 |
 
 ## Self-review notes
