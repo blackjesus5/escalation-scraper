@@ -12,3 +12,7 @@ spike/
 # macOS / editors
 .DS_Store
 .cursor/
+
+# Generated tool data
+.projectatlas/
+storage/
