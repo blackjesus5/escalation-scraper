@@ -1,0 +1,18 @@
+# Usage (from the repository root):
+#   docker compose build
+#   docker compose run --rm scraper https://example.com
+#   docker compose run --rm scraper --crawl urls.txt --out results/
+# Files you pass (urls.txt) and everything the scraper writes (results/,
+# .scraper_memory.json, storage/) live in ./data on your machine.
+services:
+  scraper:
+    build: .
+    image: escalation-scraper:latest
+    volumes:
+      - ./data:/data
+    # Optional settings and API keys: copy .env.example to .env and edit.
+    env_file:
+      - path: .env
+        required: false
+    # Chromium needs more shared memory than Docker's 64 MB default.
+    shm_size: "2gb"

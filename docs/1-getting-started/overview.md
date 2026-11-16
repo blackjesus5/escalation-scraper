@@ -53,7 +53,7 @@ python -m scraper https://example.com --format json           # includes the win
 python -m scraper --crawl urls.txt --out results/ --resume    # many URLs
 ```
 
-Full setup, including first-time install, is in [`docs/1-getting-started/install.md`](install.md). The scraper runs entirely free on tiers 0–2; tiers 3 and 4 cost money only if you enable them.
+Full setup, including first-time install, is in [`install.md`](install.md); to run it in a container instead, see [`docker.md`](docker.md). The scraper runs entirely free on tiers 0–2; tiers 3 and 4 cost money only if you enable them.
 
 ## Repository map
 
@@ -61,6 +61,7 @@ Full setup, including first-time install, is in [`docs/1-getting-started/install
 Scraper/
   README.md                          front page: what it is, options, configuration
   pyproject.toml, .gitignore         Python package setup
+  Dockerfile, docker-compose.yml     container setup; .env.example for settings
   scraper/                           the code, current version (v2.2)
   tests/                             offline tests, mirroring scraper/
   .claude/                           Claude Code /scrape skill and local preview config
@@ -68,7 +69,9 @@ Scraper/
     README.md                        index of all documents
     1-getting-started/
       overview.md                    ← this file
-      install.md                     step-by-step install commands
+      install.md                     step-by-step install commands (native)
+      docker.md                      running it in Docker
+      share-with-others.md           how other people can install it
       changelog.md                   what each version added, file by file
     2-versions/
       v1-escalation-ladder/          OLD  2026-07-08  build plan

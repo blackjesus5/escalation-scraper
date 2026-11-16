@@ -1,0 +1,17 @@
+# Only the package is copied into the image; keep secrets and bulky folders out of the build context.
+.env
+.git
+.venv
+.pytest_cache
+.projectatlas
+.cursor
+.claude
+**/__pycache__
+*.egg-info
+storage
+data
+docs
+tests
+ui-design-research
+.scraper_memory.json
+.DS_Store
