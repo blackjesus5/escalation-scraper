@@ -4,6 +4,35 @@ One scraper, five tiers. Tries the cheapest fetch first, escalates only when blo
 
 New here? Read [`docs/1-getting-started/overview.md`](docs/1-getting-started/overview.md) first: how it works, the repository map, and what has been built so far. What each version added is in [`docs/1-getting-started/changelog.md`](docs/1-getting-started/changelog.md); all documents, grouped by version, are indexed in [`docs/README.md`](docs/README.md).
 
+## Repository structure
+
+```
+Scraper/
+  README.md                          this page: what it is, options, configuration
+  pyproject.toml, .gitignore         Python package setup
+  scraper/                           the code, current version (v2.2)
+    tiers/                           one file per fetch tier (0 HTTP … 4 Firecrawl)
+    ops/                             crawl helpers: robots.txt, rate limit, proxies, retry
+  tests/                             offline tests, mirroring scraper/
+  .claude/                           Claude Code /scrape skill
+  docs/
+    1-getting-started/               overview, install guide, changelog
+    2-versions/                      one folder per version: v1, v2 (crawl mode), v2.2 (current), v3 (planned)
+    3-cloudflare-research/           summaries of 10 sources on scraping Cloudflare sites + analysis of this scraper
+    4-teaching-tools/                offline course and visual map (open the .html files in a browser)
+  ui-design-research/                UI design reference library collected with the scraper (separate use)
+```
+
+| Folder | Start with |
+|---|---|
+| [`docs/1-getting-started/`](docs/1-getting-started/) | [`overview.md`](docs/1-getting-started/overview.md), then [`install.md`](docs/1-getting-started/install.md) |
+| [`docs/2-versions/`](docs/2-versions/) | the README in each version folder; v3 has [`design.md`](docs/2-versions/v3-layer-aware-ladder/design.md) and [`build-plan-phases-1-2.md`](docs/2-versions/v3-layer-aware-ladder/build-plan-phases-1-2.md) |
+| [`docs/3-cloudflare-research/`](docs/3-cloudflare-research/) | [`all-summaries.md`](docs/3-cloudflare-research/all-summaries.md) |
+| [`docs/4-teaching-tools/`](docs/4-teaching-tools/) | [`cloudflare-scraping-course.html`](docs/4-teaching-tools/cloudflare-scraping-course.html) |
+| [`ui-design-research/`](ui-design-research/) | [`README.md`](ui-design-research/README.md), then [`learnings.md`](ui-design-research/learnings.md) |
+
+Each version is tagged in git (`v1.0`, `v2.0`, `v2.1`, `v2.2`); `git switch --detach v1.0` shows the code as it was.
+
 ## Architecture
 
 For a visual, animated overview of the architecture as of v2.1 (tiers 1–4, before tier 0 was added in v2.2), open [`docs/2-versions/v2-crawl-mode/architecture-pages/architecture-overview-latest.html`](docs/2-versions/v2-crawl-mode/architecture-pages/architecture-overview-latest.html) in a browser. For the current state including tier 0 and the Cloudflare solver, see [`docs/1-getting-started/overview.md`](docs/1-getting-started/overview.md) and the teaching tools in [`docs/4-teaching-tools/`](docs/4-teaching-tools/).
