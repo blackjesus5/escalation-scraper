@@ -2,11 +2,11 @@
 
 One scraper, five tiers. Tries the cheapest fetch first, escalates only when blocked.
 
-New here? Read [`OVERVIEW.md`](OVERVIEW.md) first: how it works, the repository map, and what has been built so far. Research and teaching pages are in [`docs/research/`](docs/research/) and [`docs/learning/`](docs/learning/).
+New here? Read [`OVERVIEW.md`](OVERVIEW.md) first: how it works, the repository map, and what has been built so far. What each version added is in [`CHANGELOG.md`](CHANGELOG.md); all documents, grouped by version, are indexed in [`docs/README.md`](docs/README.md).
 
 ## Architecture
 
-For a visual, animated overview of what is built now and how the pieces work together, open [`docs/V04-ARCHITECTURE-fable-5.html`](docs/V04-ARCHITECTURE-fable-5.html) in a browser.
+For a visual, animated overview of the architecture as of v2.1 (tiers 1–4, before tier 0 was added in v2.2), open [`docs/versions/v2-ops-layer/architecture/V04-ARCHITECTURE-fable-5.html`](docs/versions/v2-ops-layer/architecture/V04-ARCHITECTURE-fable-5.html) in a browser. For the current state including tier 0 and the Cloudflare solver, see [`OVERVIEW.md`](OVERVIEW.md) and the teaching tools in [`docs/teaching-tools/`](docs/teaching-tools/).
 
 ## Install
 

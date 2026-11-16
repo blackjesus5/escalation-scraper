@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3.11, stdlib (`re`, `json`, `enum`, `email.utils`, `asyncio`, `time`, `urllib.parse`), pydantic-settings, pytest + pytest-asyncio. No new dependencies.
 
-**Design source:** `docs/plans/2026-11-16-v3-layer-aware-ladder-design.md`, sections 3 and 4.1–4.4. This plan covers **phases 1 and 2** of that design. Phases 3–6 are scoped at the end and each gets its own plan once these land, because they depend on live behaviour (proxy provider, Scrapling session reuse) that should be verified first.
+**Design source:** `docs/versions/v3-layer-aware-ladder/2026-11-16-v3-layer-aware-ladder-design.md`, sections 3 and 4.1–4.4. This plan covers **phases 1 and 2** of that design. Phases 3–6 are scoped at the end and each gets its own plan once these land, because they depend on live behaviour (proxy provider, Scrapling session reuse) that should be verified first.
 
 **Conventions in this repo:**
 - Run everything from `escalation-scraper` with the venv active (`source .venv/bin/activate`). See `INSTALL.md`.
@@ -1286,7 +1286,7 @@ git merge --no-ff feat/v3-phase1-2 -m "Merge v3 phases 1-2: verdicts, rate-limit
 
 # Phases 3–6: scope for their own plans
 
-Each depends on behaviour that should be checked live first, so each gets its own plan after phases 1–2 land. Design reference: `docs/plans/2026-11-16-v3-layer-aware-ladder-design.md` §4.
+Each depends on behaviour that should be checked live first, so each gets its own plan after phases 1–2 land. Design reference: `docs/versions/v3-layer-aware-ladder/2026-11-16-v3-layer-aware-ladder-design.md` §4.
 
 | Phase | Scope | Verify first |
 |---|---|---|
