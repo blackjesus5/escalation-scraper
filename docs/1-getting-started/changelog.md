@@ -1,18 +1,18 @@
 # Changelog
 
-What each version added, file by file. Each version has a git tag; `git switch --detach <tag>` shows the code exactly as it was. Documents for each version are in [`docs/versions/`](docs/versions/).
+What each version added, file by file. Each version has a git tag; `git switch --detach <tag>` shows the code exactly as it was. Documents for each version are in [`docs/2-versions/`](../2-versions/).
 
 ## v3: layer-aware ladder (planned, not built)
 
-Design and build plan only: [`docs/versions/v3-layer-aware-ladder/`](docs/versions/v3-layer-aware-ladder/).
+Design and build plan only: [`docs/2-versions/v3-layer-aware-ladder/`](../2-versions/v3-layer-aware-ladder/).
 
 ## v2.2: Cloudflare fixes (2026-11-16, tag `v2.2`)
 
 Added:
 - `scraper/tiers/tier0_http.py`: tier 0, plain HTTP with Chrome's TLS/HTTP2 fingerprint (curl_cffi)
 - `tests/tiers/test_tier0_http.py`
-- `INSTALL.md`, `OVERVIEW.md`, `CHANGELOG.md`
-- `docs/cloudflare-research/`, `docs/teaching-tools/`, `docs/versions/`
+- `docs/1-getting-started/install.md`, `docs/1-getting-started/overview.md`, `docs/1-getting-started/changelog.md`
+- `docs/3-cloudflare-research/`, `docs/4-teaching-tools/`, `docs/2-versions/`
 
 Changed:
 - `scraper/detect.py`: no more false positives from reCAPTCHA code; visible-text checks
@@ -21,7 +21,7 @@ Changed:
 - `scraper/orchestrator.py`: tier 0 in the ladder, shared proxy pool
 - tests for all of the above (88 → 106)
 
-Details: [`docs/versions/v2.2-cloudflare-fixes/`](docs/versions/v2.2-cloudflare-fixes/).
+Details: [`docs/2-versions/v2.2-cloudflare-fixes/`](../2-versions/v2.2-cloudflare-fixes/).
 
 ## v2.1: crawl polish (2026-07-09, tag `v2.1`)
 
@@ -34,7 +34,7 @@ Changed:
 - `scraper/ops/robots.py`, `scraper/ops/ratelimit.py`: Crawl-delay support
 - `scraper/orchestrator.py`, `scraper/config.py`: retry wiring and settings
 
-Later docs: animated architecture walkthroughs, now in `docs/versions/v2-ops-layer/architecture/`; `.claude/launch.json`.
+Later docs: animated architecture walkthroughs, now in `docs/2-versions/v2-crawl-mode/architecture-pages/`; `.claude/launch.json`.
 
 ## v2.0: ops layer (2026-07-09, tag `v2.0`)
 

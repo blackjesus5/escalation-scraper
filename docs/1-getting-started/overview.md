@@ -1,6 +1,6 @@
 # Escalation-Ladder Scraper: overview
 
-Start here if you are new to this project. This page explains what the scraper does, how it works, how the repository is organised, and what has been built so far and why. For installation see [`INSTALL.md`](INSTALL.md); for all options see [`README.md`](README.md).
+Start here if you are new to this project. This page explains what the scraper does, how it works, how the repository is organised, and what has been built so far and why. For installation see [`docs/1-getting-started/install.md`](install.md); for all options see [`README.md`](../../README.md).
 
 ## What it is
 
@@ -53,29 +53,31 @@ python -m scraper https://example.com --format json           # includes the win
 python -m scraper --crawl urls.txt --out results/ --resume    # many URLs
 ```
 
-Full setup, including first-time install, is in [`INSTALL.md`](INSTALL.md). The scraper runs entirely free on tiers 0–2; tiers 3 and 4 cost money only if you enable them.
+Full setup, including first-time install, is in [`docs/1-getting-started/install.md`](install.md). The scraper runs entirely free on tiers 0–2; tiers 3 and 4 cost money only if you enable them.
 
 ## Repository map
 
 ```
 Scraper/
-  OVERVIEW.md                    ← this file
-  README.md                      all options and configuration
-  INSTALL.md                     step-by-step install commands
-  CHANGELOG.md                   what each version added, file by file
-  pyproject.toml                 package and dependencies
-  scraper/                       the code, current version (v2.2)
-  tests/                         offline tests, mirroring scraper/
+  README.md                          front page: what it is, options, configuration
+  pyproject.toml, .gitignore         Python package setup
+  scraper/                           the code, current version (v2.2)
+  tests/                             offline tests, mirroring scraper/
+  .claude/                           Claude Code /scrape skill and local preview config
   docs/
-    README.md                    index of everything below
-    versions/
-      v1-escalation-ladder/      OLD  2026-07-08  build plan
-      v2-ops-layer/              OLD  2026-07-09  build plan + architecture walkthroughs (v2.1)
-      v2.2-cloudflare-fixes/     NEW  2026-11-16  what changed and why, live results
-      v3-layer-aware-ladder/     NEW  planned     design + step-by-step build plan
-    cloudflare-research/         NEW  10 source summaries + analysis of this scraper
-    teaching-tools/              NEW  offline course (Cloudflare Scraping Primer) + visual map
-  UX brain/                      UX design research collected with the scraper (separate use)
+    README.md                        index of all documents
+    1-getting-started/
+      overview.md                    ← this file
+      install.md                     step-by-step install commands
+      changelog.md                   what each version added, file by file
+    2-versions/
+      v1-escalation-ladder/          OLD  2026-07-08  build plan
+      v2-crawl-mode/                 OLD  2026-07-09  build plan + architecture-pages/ (v2.1)
+      v2.2-cloudflare-fixes/         NEW  2026-11-16  what changed and why, live results
+      v3-layer-aware-ladder/         NEW  planned     design.md + build-plan-phases-1-2.md
+    3-cloudflare-research/           NEW  all-summaries.md, sources/ (one file per source), analysis-of-this-scraper.md
+    4-teaching-tools/                NEW  cloudflare-scraping-course.html, scraper-escalation-map.html (offline)
+  ux-research/                       UX design research collected with the scraper (separate use)
 ```
 
 The code is one codebase that changes with each version; each version has a git tag (`v1.0`, `v2.0`, `v2.1`, `v2.2`), and `git switch --detach <tag>` shows the code exactly as it was.
@@ -85,13 +87,13 @@ Not in git: `.env` (your keys), `.scraper_memory.json` (learned tiers), `storage
 ## History: what was done and why
 
 ### v1: the escalation ladder (2026-07-08)
-Four tiers (stealth HTTP, Playwright browser, Browser Use agent, Firecrawl), a block detector, the orchestrator, per-domain tier memory, PDF/DOCX conversion and a CLI. Plan: [`docs/versions/v1-escalation-ladder/2026-07-08-escalation-ladder-scraper.md`](docs/versions/v1-escalation-ladder/2026-07-08-escalation-ladder-scraper.md).
+Four tiers (stealth HTTP, Playwright browser, Browser Use agent, Firecrawl), a block detector, the orchestrator, per-domain tier memory, PDF/DOCX conversion and a CLI. Plan: [`docs/2-versions/v1-escalation-ladder/build-plan.md`](../2-versions/v1-escalation-ladder/build-plan.md).
 
 ### v2 and v2.1: the crawl layer (2026-07-09)
-Memory re-probing (so a site that got easier is rediscovered), free `--css` field extraction, and bulk crawling with robots.txt, deduplication, per-domain rate limiting and a proxy pool; then retries with backoff, file output, resumable crawls and Crawl-delay support. Plan: [`docs/versions/v2-ops-layer/2026-07-09-v2-ops-layer.md`](docs/versions/v2-ops-layer/2026-07-09-v2-ops-layer.md). The animated architecture pages in `docs/` describe this state.
+Memory re-probing (so a site that got easier is rediscovered), free `--css` field extraction, and bulk crawling with robots.txt, deduplication, per-domain rate limiting and a proxy pool; then retries with backoff, file output, resumable crawls and Crawl-delay support. Plan: [`docs/2-versions/v2-crawl-mode/build-plan.md`](../2-versions/v2-crawl-mode/build-plan.md). The animated architecture pages in `docs/` describe this state.
 
 ### 2026-11-15/16: Cloudflare research
-Twelve links about scraping Cloudflare-protected sites were summarised in depth: vendor guides (ZenRows, ScrapingBee, Browserless, fastCRW, webclaw), community threads (n8n, Reddit), a blog post, a launch post and Cloudflare's own documentation. Two of the pages blocked the normal fetch tool and were fetched with crawl4ai. Result: [`docs/cloudflare-research/`](docs/cloudflare-research/).
+Twelve links about scraping Cloudflare-protected sites were summarised in depth: vendor guides (ZenRows, ScrapingBee, Browserless, fastCRW, webclaw), community threads (n8n, Reddit), a blog post, a launch post and Cloudflare's own documentation. Two of the pages blocked the normal fetch tool and were fetched with crawl4ai. Result: [`docs/3-cloudflare-research/`](../3-cloudflare-research/).
 
 The sources agree on a few points: a 200 response is not proof you got the page; the TLS and HTTP/2 fingerprint must match a real browser before headers matter; escalate from cheap to expensive; every signal must describe the same browser; old tools (Cloudscraper, the 2023 stealth plugins) no longer work.
 
@@ -101,7 +103,7 @@ Comparing the code with the sources turned up two problems:
 1. **The block detector rejected good pages and sent them to the paid tier.** It treated the word "captcha" anywhere in the HTML as a block. Google's reCAPTCHA code sits on many normal pages (Medium, Reddit), so successful tier-1 fetches were thrown away and the URL climbed to tier 3, which is paid. The tier memory showed Reddit, uxdesign.cc, awwwards.com, sac-cas.ch and designerup.co as "tier 3 only".
 2. **"Tier 1" was not the cheap HTTP tier its docstring claimed.** Scrapling's `StealthyFetcher` is a full stealth browser, so every URL started a browser; the plain-HTTP fast path every source recommends was missing.
 
-The snapshot analysis is [`docs/cloudflare-research/sources/99-scraper-analysis.md`](docs/cloudflare-research/sources/99-scraper-analysis.md).
+The snapshot analysis is [`docs/3-cloudflare-research/analysis-of-this-scraper.md`](../3-cloudflare-research/analysis-of-this-scraper.md).
 
 ### v2.2: fixes from the analysis (2026-11-16, merged to `main`)
 - **Detector fix** (`scraper/detect.py`): Cloudflare-specific markers always block; generic words only count in the visible text of short pages; text length now ignores scripts, styles and tags; minimum lowered to 100 visible characters. The `cf-mitigated` header is ignored because browser fetches keep it from the challenge response even after a successful solve.
@@ -121,12 +123,12 @@ Live results with the paid tiers switched off:
 | scrapingcourse.com Cloudflare challenge | failed every tier | tier 1, 16 s, Turnstile solved |
 
 ### Learning materials
-Two interactive pages in [`docs/teaching-tools/`](docs/teaching-tools/): the **Cloudflare Scraping Primer** (a nine-lesson course with a request simulator, quiz, error-code decoder and glossary) and the **Scraper Escalation Map** (a visual overview of detection layers, sources and the extended pipeline). An install guide, [`INSTALL.md`](INSTALL.md), was added at the same time.
+Two interactive pages in [`docs/4-teaching-tools/`](../4-teaching-tools/): the **Cloudflare Scraping Primer** (a nine-lesson course with a request simulator, quiz, error-code decoder and glossary) and the **Scraper Escalation Map** (a visual overview of detection layers, sources and the extended pipeline). An install guide, [`docs/1-getting-started/install.md`](install.md), was added at the same time.
 
 ### v3: planned, not built
 The research suggests the ladder should work out *why* a request failed and apply the matching fix, instead of always trying the next tier: wait on rate limits, read embedded JSON instead of starting a browser, solve a challenge once per site and reuse the cookie, switch to a different sticky proxy on an IP ban.
-- Design: [`docs/versions/v3-layer-aware-ladder/2026-11-16-v3-layer-aware-ladder-design.md`](docs/versions/v3-layer-aware-ladder/2026-11-16-v3-layer-aware-ladder-design.md) (requirements, options, components, six phases, risks).
-- Step-by-step build plan for phases 1–2: [`docs/versions/v3-layer-aware-ladder/2026-11-16-v3-implementation.md`](docs/versions/v3-layer-aware-ladder/2026-11-16-v3-implementation.md) (12 test-first tasks: verdicts, rate-limit waiting, IP-ban skip, trace output, embedded-data extraction, pinned tiers). Phases 3–6 get their own plans after that.
+- Design: [`docs/2-versions/v3-layer-aware-ladder/design.md`](../2-versions/v3-layer-aware-ladder/design.md) (requirements, options, components, six phases, risks).
+- Step-by-step build plan for phases 1–2: [`docs/2-versions/v3-layer-aware-ladder/build-plan-phases-1-2.md`](../2-versions/v3-layer-aware-ladder/build-plan-phases-1-2.md) (12 test-first tasks: verdicts, rate-limit waiting, IP-ban skip, trace output, embedded-data extraction, pinned tiers). Phases 3–6 get their own plans after that.
 
 ## Known limits
 

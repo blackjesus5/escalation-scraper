@@ -2,8 +2,9 @@
 
 Summaries of 12 links (10 distinct sources) on getting past Cloudflare's bot protection, collected on 2026-11-15/16, plus an analysis of this scraper against them.
 
-- [`link-summaries.md`](link-summaries.md): all summaries in one file, with a contents list.
+- [`all-summaries.md`](all-summaries.md): all summaries in one file, with a contents list.
 - [`sources/`](sources/): the same summaries as one file per source.
+- [`analysis-of-this-scraper.md`](analysis-of-this-scraper.md): this scraper compared against the sources (row 99 below).
 
 | # | Source | Type | Main contribution |
 |---|---|---|---|

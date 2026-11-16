@@ -2,15 +2,15 @@
 
 One scraper, five tiers. Tries the cheapest fetch first, escalates only when blocked.
 
-New here? Read [`OVERVIEW.md`](OVERVIEW.md) first: how it works, the repository map, and what has been built so far. What each version added is in [`CHANGELOG.md`](CHANGELOG.md); all documents, grouped by version, are indexed in [`docs/README.md`](docs/README.md).
+New here? Read [`docs/1-getting-started/overview.md`](docs/1-getting-started/overview.md) first: how it works, the repository map, and what has been built so far. What each version added is in [`docs/1-getting-started/changelog.md`](docs/1-getting-started/changelog.md); all documents, grouped by version, are indexed in [`docs/README.md`](docs/README.md).
 
 ## Architecture
 
-For a visual, animated overview of the architecture as of v2.1 (tiers 1–4, before tier 0 was added in v2.2), open [`docs/versions/v2-ops-layer/architecture/V04-ARCHITECTURE-fable-5.html`](docs/versions/v2-ops-layer/architecture/V04-ARCHITECTURE-fable-5.html) in a browser. For the current state including tier 0 and the Cloudflare solver, see [`OVERVIEW.md`](OVERVIEW.md) and the teaching tools in [`docs/teaching-tools/`](docs/teaching-tools/).
+For a visual, animated overview of the architecture as of v2.1 (tiers 1–4, before tier 0 was added in v2.2), open [`docs/2-versions/v2-crawl-mode/architecture-pages/architecture-overview-latest.html`](docs/2-versions/v2-crawl-mode/architecture-pages/architecture-overview-latest.html) in a browser. For the current state including tier 0 and the Cloudflare solver, see [`docs/1-getting-started/overview.md`](docs/1-getting-started/overview.md) and the teaching tools in [`docs/4-teaching-tools/`](docs/4-teaching-tools/).
 
 ## Install
 
-Full step-by-step commands (prerequisites, optional tools, checks): see [`INSTALL.md`](INSTALL.md).
+Full step-by-step commands (prerequisites, optional tools, checks): see [`docs/1-getting-started/install.md`](docs/1-getting-started/install.md).
 
     pip install -e ".[browser,dev]"        # free tiers (0, 1, 2)
     scrapling install                      # browsers for tiers 0-1

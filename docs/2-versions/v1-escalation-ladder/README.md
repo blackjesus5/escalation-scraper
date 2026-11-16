@@ -11,6 +11,6 @@ The first working scraper: one URL in, clean Markdown out, trying the cheapest f
 
 Shortly after the merge, tier 3 was switched to the Browser Use Cloud API and pinned to the cheap `bu-mini` model.
 
-**In this folder:** [`2026-07-08-escalation-ladder-scraper.md`](2026-07-08-escalation-ladder-scraper.md), the task-by-task build plan (historical: file paths inside it are as they were at the time).
+**In this folder:** [`build-plan.md`](build-plan.md), the task-by-task build plan (historical: file paths inside it are as they were at the time).
 
-**Code files introduced:** see [`CHANGELOG.md`](../../../CHANGELOG.md).
+**Code files introduced:** see [`changelog.md`](../../1-getting-started/changelog.md).

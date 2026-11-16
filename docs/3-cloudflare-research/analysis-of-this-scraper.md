@@ -1,6 +1,6 @@
 ## Analysis: the local Scraper compared with the methods above
 
-> **Snapshot:** written on 2026-11-16 *before* fixes 1–3 (detector, `solve_cloudflare`, tier 0) were built and merged. What changed afterwards is in [`OVERVIEW.md`](../../../OVERVIEW.md).
+> **Snapshot:** written on 2026-11-16 *before* fixes 1–3 (detector, `solve_cloudflare`, tier 0) were built and merged. What changed afterwards is in [`docs/1-getting-started/overview.md`](../1-getting-started/overview.md).
 
 - **Subject:** `this repository` (escalation-scraper v0.1.0, about 570 lines of Python, all 88 tests passing)
 - **Analysed:** 2026-11-16
