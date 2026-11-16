@@ -7,6 +7,10 @@ What each version added, file by file. Each version has a git tag; `git switch -
 Added:
 - `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `.env.example`: run the scraper in a container; output in `./data`
 - `docs/1-getting-started/docker.md`, `docs/1-getting-started/share-with-others.md`
+- Teaching course: lesson 0 "Web basics" and 38 prerequisite glossary terms (IP, DNS, TCP, HTTP, HTML, DOM, JavaScript, CDN, DDoS, CAPTCHA, VM and more); glossary entries link to Wikipedia
+
+Changed:
+- Teaching course: definitions cross-checked against Wikipedia; corrected Cloudflare, Docker (containers share the host kernel), residential proxy (sourcing), XHR interception (also fetch) and hiQ v. LinkedIn (later breach-of-contract ruling and settlement)
 
 ## v3: layer-aware ladder (planned, not built)
 
