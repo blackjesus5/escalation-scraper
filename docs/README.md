@@ -27,7 +27,7 @@ docs/
 | [`2-versions/v2.2-cloudflare-fixes/`](2-versions/v2.2-cloudflare-fixes/) | README: what changed, why, live results | `v2.2` |
 | [`2-versions/v3-layer-aware-ladder/`](2-versions/v3-layer-aware-ladder/) | README, `design.md`, `build-plan-phases-1-2.md` | not built yet |
 | [`3-cloudflare-research/`](3-cloudflare-research/) | `all-summaries.md` (everything in one file), `sources/` (one file per source), `analysis-of-this-scraper.md` | — |
-| [`4-teaching-tools/`](4-teaching-tools/) | `cloudflare-scraping-course.html` (nine-lesson course), `scraper-escalation-map.html` (visual map), `make_offline.py` | — |
+| [`4-teaching-tools/`](4-teaching-tools/) | `cloudflare-scraping-course.html` (ten-lesson course), `scraper-escalation-map.html` (visual map), `make_offline.py` | — |
 
 ## How the pieces connect
 

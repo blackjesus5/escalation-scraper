@@ -267,7 +267,7 @@ footer { font-size: 14px; color: var(--muted); display: grid; gap: 6px; }
 <header style="display:grid;gap:16px">
   <div class="eyebrow">A field manual built from 10 sources</div>
   <h1>Cloudflare Scraping Primer</h1>
-  <p class="lede">A course in nine lessons on how scrapers meet Cloudflare: the checks a request has to pass, the clients and tools that pass them, proxies, costs, and the plan for your own scraper. Work through the lessons in order, mark each one as understood, then test yourself in Practice. The reference pages are there whenever you need a term or an error code.</p>
+  <p class="lede">A course in ten lessons on how scrapers meet Cloudflare: the checks a request has to pass, the clients and tools that pass them, proxies, costs, the plan for your own scraper, and how to run and share it with Docker. Work through the lessons in order, mark each one as understood, then test yourself in Practice. The reference pages are there whenever you need a term or an error code.</p>
 </header>
 
 <div class="layout">
@@ -925,10 +925,116 @@ curl -X POST http://localhost:8191/v1 -H "Content-Type: application/json" \
   <p class="muted">Phases 1 and 2 bring most of the value. Sizes: S is under an hour with tests, M is an afternoon.</p>
 </section>
 
+<section id="docker" aria-labelledby="h-docker">
+  <div class="eyebrow">Lesson 10 · Running and sharing</div>
+  <h2 id="h-docker">Docker and sharing the scraper</h2>
+  <p>Your scraper needs Python, a set of Python libraries, a Chromium browser, a patched stealth browser and the system libraries browsers depend on. Installing all that by hand on someone else's computer is where things go wrong. Docker packs all of it into one box that runs the same on any machine.</p>
+
+  <div class="panel">
+    <h3>Three words: Dockerfile, image, container</h3>
+    <div class="tbl" style="border:none">
+      <table style="min-width:600px">
+        <thead><tr><th>Word</th><th>What it is</th><th>Kitchen comparison</th><th>In your repo</th></tr></thead>
+        <tbody>
+          <tr><td><b>Dockerfile</b></td><td>A text file with the steps to build the box: start from Ubuntu with Python and Chromium, install the scraper, install the stealth browser.</td><td>The recipe</td><td><code>Dockerfile</code></td></tr>
+          <tr><td><b>Image</b></td><td>The finished, frozen box the recipe produces: a small Linux system with everything installed, read-only. Built once, reused many times.</td><td>A frozen ready meal</td><td><code>escalation-scraper:latest</code>, 4.85 GB</td></tr>
+          <tr><td><b>Container</b></td><td>A running copy of the image. It starts in a second, does its job and is thrown away; the image stays untouched. You can run many at once.</td><td>One meal heated up and eaten</td><td>each <code>docker compose run</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="fig" style="padding:8px"><svg viewBox="0 0 900 250" role="img" aria-label="Dockerfile is built into an image, which is run as a container that reads and writes a folder on your computer" style="min-width:640px">
+      <defs><marker id="dah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="fah"/></marker></defs>
+      <rect x="10" y="30" width="200" height="80" rx="8" class="fbox"/><text x="110" y="62" class="ft" text-anchor="middle">Dockerfile</text><text x="110" y="84" class="fs" text-anchor="middle">the recipe, a few lines of text</text>
+      <path d="M210 70 H326" class="fline" style="marker-end:url(#dah)"/><text x="268" y="60" class="fl" text-anchor="middle">build (once)</text>
+      <rect x="330" y="30" width="220" height="80" rx="8" class="fbox acc"/><text x="440" y="62" class="ft" text-anchor="middle">Image</text><text x="440" y="84" class="fs" text-anchor="middle">frozen box: Linux + Python + browsers</text>
+      <path d="M550 70 H666" class="fline" style="marker-end:url(#dah)"/><text x="608" y="60" class="fl" text-anchor="middle">run (each time)</text>
+      <rect x="670" y="30" width="220" height="80" rx="8" class="fbox"/><text x="780" y="62" class="ft" text-anchor="middle">Container</text><text x="780" y="84" class="fs" text-anchor="middle">running copy, then discarded</text>
+      <path d="M780 112 V168" class="fline" style="marker-end:url(#dah);marker-start:url(#dah)"/><text x="792" y="144" class="fl">mounted folder</text>
+      <rect x="670" y="170" width="220" height="64" rx="8" class="fbox okb"/><text x="780" y="197" class="ft" text-anchor="middle">data/ on your computer</text><text x="780" y="217" class="fs" text-anchor="middle">urls.txt in, results out, memory kept</text>
+      <text x="10" y="160" class="fs">The container's own files vanish when it stops.</text>
+      <text x="10" y="180" class="fs">Anything worth keeping is written to the mounted</text>
+      <text x="10" y="200" class="fs">folder, which is a normal folder on your computer.</text>
+    </svg></div>
+  </div>
+
+  <div class="panel">
+    <h3>Is an image like a .dmg file?</h3>
+    <p>Partly. Both are a single package you get once and then use. The difference is what is inside and where it runs.</p>
+    <div class="tbl" style="border:none">
+      <table style="min-width:600px">
+        <thead><tr><th></th><th>.dmg on a Mac</th><th>Docker image</th></tr></thead>
+        <tbody>
+          <tr><td><b>Contains</b></td><td>An app that relies on your macOS for everything else</td><td>The app plus its own small Linux system and every library it needs</td></tr>
+          <tr><td><b>Installs into</b></td><td>Your Applications folder; it becomes part of your Mac</td><td>Nowhere. It stays sealed and runs in an isolated container.</td></tr>
+          <tr><td><b>Runs on</b></td><td>macOS only</td><td>Any computer with Docker: macOS, Windows, Linux, servers</td></tr>
+          <tr><td><b>Removing it</b></td><td>Drag the app to the bin; leftovers may stay</td><td><code>docker image rm</code>; nothing is left on your system</td></tr>
+          <tr><td><b>Sees your files</b></td><td>Your whole home folder, if allowed</td><td>Only the folders you explicitly connect (here: <code>data/</code>)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">On a Mac, Docker Desktop runs a small hidden Linux virtual machine, because containers need Linux. That is why it uses some memory even when idle.</p>
+  </div>
+
+  <div class="panel">
+    <h3>Using it</h3>
+    <div class="packet">docker compose build                                        # once: recipe -> image
+docker compose run --rm scraper https://example.com         # one page, Markdown in the terminal
+docker compose run --rm scraper --crawl urls.txt --out results/
+                                                            # urls.txt in data/, results in data/results/</div>
+    <p><code>--rm</code> deletes the container when it finishes. The image stays, so the next run starts instantly. Settings and API keys come from a <code>.env</code> file next to <code>docker-compose.yml</code>; copy <code>.env.example</code> to start.</p>
+  </div>
+
+  <div class="panel">
+    <h3>How sharing works</h3>
+    <p>You do not send the image itself; it is 4.85 GB. You share the recipe (the repository with its Dockerfile), and each person builds the image on their own machine.</p>
+    <div class="fig" style="padding:8px"><svg viewBox="0 0 900 200" role="img" aria-label="You push the repository to private GitHub; a person you invited clones it, builds the image and runs it" style="min-width:640px">
+      <defs><marker id="sah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="fah"/></marker></defs>
+      <rect x="10" y="40" width="180" height="78" rx="8" class="fbox"/><text x="100" y="70" class="ft" text-anchor="middle">Your Mac</text><text x="100" y="92" class="fs" text-anchor="middle">code + Dockerfile</text>
+      <path d="M190 79 H246" class="fline" style="marker-end:url(#sah)"/><text x="218" y="68" class="fl" text-anchor="middle">git push</text>
+      <rect x="250" y="40" width="190" height="78" rx="8" class="fbox acc"/><text x="345" y="70" class="ft" text-anchor="middle">GitHub, private</text><text x="345" y="92" class="fs" text-anchor="middle">only invited people</text>
+      <path d="M440 79 H496" class="fline" style="marker-end:url(#sah)"/><text x="468" y="68" class="fl" text-anchor="middle">git clone</text>
+      <rect x="500" y="40" width="180" height="78" rx="8" class="fbox"/><text x="590" y="70" class="ft" text-anchor="middle">Their computer</text><text x="590" y="92" class="fs" text-anchor="middle">needs Docker + Git</text>
+      <path d="M680 79 H716" class="fline" style="marker-end:url(#sah)"/><text x="698" y="68" class="fl" text-anchor="middle">build</text>
+      <rect x="720" y="40" width="170" height="78" rx="8" class="fbox okb"/><text x="805" y="70" class="ft" text-anchor="middle">Their image</text><text x="805" y="92" class="fs" text-anchor="middle">run, results in their data/</text>
+      <text x="10" y="160" class="fs">Their .env, their API keys, their results, their IP address. Nothing of yours is in the image: .env is excluded by .dockerignore.</text>
+      <text x="10" y="182" class="fs">Alternative, not set up: publish the built image to GitHub's container registry so people download it with docker pull instead of building.</text>
+    </svg></div>
+    <ol class="steps">
+      <li><b>Invite them</b> on GitHub: repository Settings, Collaborators, Add people. Without this they cannot see the private repository.</li>
+      <li><b>They install</b> Docker Desktop and Git.</li>
+      <li><b>They run</b> <code>git clone</code>, then <code>docker compose build</code> (a few minutes, once), then <code>docker compose run --rm scraper &lt;url&gt;</code>.</li>
+      <li><b>Updates:</b> they run <code>git pull</code> and <code>docker compose build</code> again.</li>
+    </ol>
+    <p>The full guide is <code>docs/1-getting-started/share-with-others.md</code> in the repository, and the Docker details are in <code>docs/1-getting-started/docker.md</code>.</p>
+  </div>
+
+  <div class="cols">
+    <div class="panel">
+      <h3>When Docker is the right choice</h3>
+      <ul class="plain">
+        <li>Giving the scraper to other people: one setup that behaves the same everywhere.</li>
+        <li>Freezing versions, so a library update cannot silently break the Cloudflare solver.</li>
+        <li>Running on a server on a schedule.</li>
+        <li>Keeping the browser that visits unknown sites isolated from your Mac.</li>
+      </ul>
+    </div>
+    <div class="panel" style="border-left:4px solid var(--warn)">
+      <h3>What it costs</h3>
+      <ul class="plain">
+        <li>About 5 GB of disk for the image.</li>
+        <li>Slower on Cloudflare: 103 s for the practice challenge against 16 s natively, because headless Linux Chromium without a graphics card looks less human (lesson 4).</li>
+        <li>On a server it gets a datacenter IP, which Cloudflare trusts least; plan for residential proxies (lesson 6).</li>
+        <li>No visible browser window for debugging.</li>
+      </ul>
+      <p><b>For you on your own Mac,</b> the native install stays the better daily choice.</p>
+    </div>
+  </div>
+</section>
+
 <section id="quiz" aria-labelledby="h-quiz">
   <div class="eyebrow">Practice</div>
   <h2 id="h-quiz">Check yourself</h2>
-  <p>Thirteen questions. Pick an answer to see whether it is right and why.</p>
+  <p>Fifteen questions. Pick an answer to see whether it is right and why.</p>
   <div class="score" id="q-score" aria-live="polite"></div>
   <div class="quiz" id="q-list"></div>
   <div><button class="btn" id="q-reset" type="button">Reset answers</button></div>
@@ -1377,6 +1483,13 @@ curl -X POST http://localhost:8191/v1 -H "Content-Type: application/json" \
     ["SeleniumBase", "Browser", "A Python test framework on Selenium. Its UC mode hides the driver while pages load and clicks Turnstile with the real mouse.", "Works, but the click needs a screen and each run opens a browser window.", ["Undetected ChromeDriver", "Headful"]],
     ["FlareSolverr", "Browser", "A self-hosted server (Docker) that opens a browser, waits out the Cloudflare challenge and returns HTML, cookies and user-agent over a simple HTTP API.", "Usable from any language or no-code tool such as n8n; limited on Turnstile.", ["Byparr", "Stealth browser"]],
     ["Byparr", "Browser", "A FlareSolverr-style challenge-solving server built on Camoufox.", "Highest success among the solvers ZenRows tested (92.2 percent), slower than FlareSolverr.", ["FlareSolverr", "Camoufox"]],
+    ["Docker", "Infrastructure", "Software that runs programs in sealed boxes (containers) that carry their own small Linux system and all their libraries.", "Lets other people run your scraper with two commands, the same on any computer.", ["Docker image", "Container", "Dockerfile"]],
+    ["Dockerfile", "Infrastructure", "A text file with the steps to build a Docker image: the starting system, what to install, what to run.", "The recipe you share; each person builds their own image from it.", ["Docker image"]],
+    ["Docker image", "Infrastructure", "The frozen, read-only package a Dockerfile builds: an app plus its own Linux system and libraries. Your scraper's image is 4.85 GB.", "Unlike a .dmg it does not install into your system; it runs sealed off in containers.", ["Container", "Dockerfile"]],
+    ["Container", "Infrastructure", "One running copy of a Docker image. Starts in seconds, is discarded afterwards; many can run at once.", "Its own files vanish when it stops, so results must go to a mounted folder.", ["Mounted folder", "Docker image"]],
+    ["Mounted folder", "Infrastructure", "A folder on your computer connected into a container (a volume or bind mount). Here: data/ appears inside as /data.", "Where crawl results, tier memory and Crawlee's files survive between runs.", ["Container"]],
+    ["docker compose", "Infrastructure", "A Docker command that reads docker-compose.yml, so you type docker compose run --rm scraper URL instead of a long docker command with every option.", "Holds the folder mapping, .env loading and memory setting for the scraper.", ["Docker"]],
+    ["Container registry", "Infrastructure", "An online store for built images, such as GitHub's, from which people download with docker pull.", "Not set up for the scraper; people build the image from the repository instead.", ["Docker image"]],
     ["Firecrawl", "Infrastructure", "A hosted scraping API: send a URL, get Markdown, HTML or JSON back, fetched with its own browsers and proxies. 1 credit per page; free tier 1,000 credits a month, paid from $19 for 5,000.", "Your tier 4. Adds other IPs and scale without running anything; most of its other features your scraper already has.", ["Scraping API"]],
     ["Scrapling", "Browser", "The Python library your scraper uses. Fetcher is curl_cffi HTTP (tier 0); StealthyFetcher is stealth Chromium with solve_cloudflare (tier 1).", "Already installed; both tiers come from it.", ["curl_cffi", "Escalation ladder"]],
     ["Sandbox detection", "Browser", "Checks that catch emulated browsers like JSDOM, for example a Node.js process object or patched function source.", "Why running the challenge outside a real browser fails.", ["JS challenge"]],
@@ -1484,6 +1597,10 @@ curl -X POST http://localhost:8191/v1 -H "Content-Type: application/json" \
       "The challenge, the Turnstile token and cf_clearance belong to the IP that started them. Switching IP mid-way resets the trust and the challenge starts over."],
     ["You scrape a Cloudflare site from your laptop at home. Should you turn on your VPN?", ["Yes, a VPN always lowers suspicion", "Usually no: your home IP is residential and the VPN's is a known datacenter IP", "It makes no difference to Cloudflare"], 1,
       "A home connection is already the trusted IP type. Turn the VPN on deliberately for a country block, after a ban, or to test."],
+    ["You want a friend to run your scraper with Docker. What do you send them?", ["The 4.85 GB image file", "Access to the GitHub repository; they build the image themselves", "Your .env file with your API keys"], 1,
+      "The repository contains the recipe (Dockerfile). They clone it and run docker compose build. Never share your .env; they use their own keys."],
+    ["Where do the scraper's results end up when it runs in a container?", ["Inside the container, gone when it stops", "In the data/ folder on your computer, which is mounted into the container", "On Docker's servers"], 1,
+      "The container's own files vanish when it stops. docker-compose.yml connects your data/ folder, so results, the tier memory and Crawlee's files stay on your computer."],
   ];
   let answers = {};
   try { answers = JSON.parse(store.get("primer-quiz") || "{}") || {}; } catch (e) { answers = {}; }
@@ -1541,6 +1658,9 @@ curl -X POST http://localhost:8191/v1 -H "Content-Type: application/json" \
     { id: "v3", title: "The v3 plan", group: "Lessons",
       learn: ["What v3 is and how it differs from today's scraper", "The verdict idea: find out why a request failed, then pick the fix", "Which clients v3 uses and the six build phases"],
       take: ["v3 is a plan; v2.2 (tier 0, solver, detector fix) is what is built.", "Each failure type gets its own fix: wait, extract, solve, switch IP or switch engine.", "v3 aims to get through Cloudflare reliably by consistent identity, not by trickery.", "Phases 1 and 2 bring most of the value."] },
+    { id: "docker", title: "Docker and sharing", group: "Lessons",
+      learn: ["What a Dockerfile, an image and a container are", "How an image differs from a .dmg file", "How other people get the scraper running on their computer"],
+      take: ["Dockerfile is the recipe, the image is the frozen box, a container is one running copy.", "Unlike a .dmg, an image carries its own Linux system and runs sealed off, on any computer with Docker.", "Results survive only in the mounted data/ folder.", "Share the repository, not the image: invite people on GitHub, they build it themselves.", "Docker suits sharing and servers; on your own Mac the native install is faster."] },
     { id: "quiz", title: "Check yourself", group: "Practice" },
     { id: "codes", title: "Error codes", group: "Reference" },
     { id: "tools", title: "Tools by layer", group: "Reference" },

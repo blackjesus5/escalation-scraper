@@ -126,7 +126,7 @@ Live results with the paid tiers switched off:
 | scrapingcourse.com Cloudflare challenge | failed every tier | tier 1, 16 s, Turnstile solved |
 
 ### Learning materials
-Two interactive pages in [`docs/4-teaching-tools/`](../4-teaching-tools/): the **Cloudflare Scraping Primer** (a nine-lesson course with a request simulator, quiz, error-code decoder and glossary) and the **Scraper Escalation Map** (a visual overview of detection layers, sources and the extended pipeline). An install guide, [`docs/1-getting-started/install.md`](install.md), was added at the same time.
+Two interactive pages in [`docs/4-teaching-tools/`](../4-teaching-tools/): the **Cloudflare Scraping Primer** (a ten-lesson course with a request simulator, quiz, error-code decoder and glossary) and the **Scraper Escalation Map** (a visual overview of detection layers, sources and the extended pipeline). An install guide, [`docs/1-getting-started/install.md`](install.md), was added at the same time.
 
 ### v3: planned, not built
 The research suggests the ladder should work out *why* a request failed and apply the matching fix, instead of always trying the next tier: wait on rate limits, read embedded JSON instead of starting a browser, solve a challenge once per site and reuse the cookie, switch to a different sticky proxy on an IP ban.
