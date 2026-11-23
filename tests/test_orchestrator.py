@@ -134,3 +134,97 @@ async def test_retries_transient_error_on_same_tier():
     r = await orch.scrape("https://x.com")
     assert r.tier == 1
     assert tier.calls == 3  # two failures retried, third succeeded — never escalated
+
+
+from scraper.gate import Verdict
+
+
+class ScriptedTier:
+    """Fake tier: raises the scripted BlockedErrors in order, then succeeds."""
+    def __init__(self, tier, errors=()):
+        self.tier = tier
+        self._errors = list(errors)
+        self.calls = 0
+
+    async def fetch(self, url):
+        self.calls += 1
+        if self._errors:
+            raise self._errors.pop(0)
+        return ScrapeResult(url=url, markdown="# ok", tier=self.tier, status=200)
+
+
+def rl(retry_after=None):
+    return BlockedError("rate limited", status=429, verdict=Verdict.RATE_LIMITED, retry_after=retry_after)
+
+
+def recorder():
+    sleeps = []
+
+    async def sleep(seconds):
+        sleeps.append(seconds)
+    return sleeps, sleep
+
+
+@pytest.mark.asyncio
+async def test_rate_limit_waits_and_retries_same_tier():
+    sleeps, sleep = recorder()
+    t0, t1 = ScriptedTier(0, [rl(retry_after=7.0)]), ScriptedTier(1)
+    r = await Orchestrator([t0, t1], sleep=sleep, rate_limit_retries=2).scrape("https://x.com")
+    assert r.tier == 0
+    assert t1.calls == 0
+    assert sleeps == [7.0]
+
+
+@pytest.mark.asyncio
+async def test_rate_limit_without_retry_after_backs_off():
+    sleeps, sleep = recorder()
+    t0 = ScriptedTier(0, [rl(), rl()])
+    r = await Orchestrator([t0], sleep=sleep, rate_limit_retries=2, rate_limit_wait_s=5.0).scrape("https://x.com")
+    assert r.tier == 0
+    assert sleeps == [5.0, 10.0]
+
+
+@pytest.mark.asyncio
+async def test_rate_limit_escalates_after_retries_run_out():
+    sleeps, sleep = recorder()
+    t0, t1 = ScriptedTier(0, [rl(), rl(), rl()]), ScriptedTier(1)
+    r = await Orchestrator([t0, t1], sleep=sleep, rate_limit_retries=2, rate_limit_wait_s=1.0).scrape("https://x.com")
+    assert r.tier == 1
+    assert len(sleeps) == 2
+
+
+@pytest.mark.asyncio
+async def test_ip_block_skips_free_tiers_to_paid():
+    ban = BlockedError("banned", status=403, verdict=Verdict.BLOCKED_IP)
+    t0, t1, t2, t3 = ScriptedTier(0, [ban]), ScriptedTier(1), ScriptedTier(2), ScriptedTier(3)
+    r = await Orchestrator([t0, t1, t2, t3]).scrape("https://x.com")
+    assert r.tier == 3
+    assert t1.calls == 0 and t2.calls == 0
+
+
+@pytest.mark.asyncio
+async def test_ip_block_without_paid_tier_gives_up():
+    ban = BlockedError("banned", status=403, verdict=Verdict.BLOCKED_IP)
+    t0, t1 = ScriptedTier(0, [ban]), ScriptedTier(1)
+    with pytest.raises(BlockedError) as e:
+        await Orchestrator([t0, t1]).scrape("https://x.com")
+    assert t1.calls == 0
+    assert e.value.verdict is Verdict.BLOCKED_IP
+
+
+@pytest.mark.asyncio
+async def test_trace_recorded_on_success():
+    ch = BlockedError("challenge", status=403, verdict=Verdict.CHALLENGE)
+    r = await Orchestrator([ScriptedTier(0, [ch]), ScriptedTier(1)]).scrape("https://x.com")
+    assert [s["verdict"] for s in r.meta["trace"]] == ["challenge", "ok"]
+    assert [s["tier"] for s in r.meta["trace"]] == [0, 1]
+    assert all("seconds" in s and "reason" in s for s in r.meta["trace"])
+
+
+@pytest.mark.asyncio
+async def test_trace_attached_to_final_error():
+    ch = BlockedError("challenge", status=403, verdict=Verdict.CHALLENGE)
+    plain = BlockedError("no", status=403)
+    with pytest.raises(BlockedError) as e:
+        await Orchestrator([ScriptedTier(0, [ch]), ScriptedTier(1, [plain])]).scrape("https://x.com")
+    assert [s["verdict"] for s in e.value.trace] == ["challenge", "blocked"]

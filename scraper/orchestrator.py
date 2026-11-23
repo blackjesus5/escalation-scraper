@@ -1,21 +1,37 @@
+import asyncio
+import time
+
+from scraper.gate import Verdict
 from scraper.result import ScrapeResult, BlockedError
 from scraper.ops.retry import with_retry
 
+# Tiers 3 (Browser Use) and 4 (Firecrawl) bring their own IPs; tiers 0-2 share ours.
+PAID_TIER_MIN = 3
+
 
 class Orchestrator:
-    """Runs a URL down an ordered list of tiers. Returns the first ScrapeResult
-    that is ok; escalates on BlockedError or empty result. Raises BlockedError
-    only if every tier fails. If a TierMemory is supplied, starts each URL at the
-    tier that last succeeded for its domain and records the new winner.
+    """Runs a URL down an ordered list of tiers and acts on each failure's
+    verdict (see scraper.gate):
 
-    Each tier's fetch is retried on transient network errors (timeouts, dropped
-    connections) with exponential backoff before the tier is considered failed."""
+    - RATE_LIMITED: wait (Retry-After or exponential backoff) and retry the same
+      tier, up to rate_limit_retries times, then escalate.
+    - BLOCKED_IP: the free tiers share one IP, so jump to the first paid tier.
+    - anything else: next tier.
 
-    def __init__(self, tiers, memory=None, retry_attempts=1, sleep=None):
+    Transient network errors are retried on the same tier (with_retry). A
+    TierMemory, if given, picks the starting tier per domain and records the
+    winner. Every attempt is recorded in a trace: result.meta["trace"] on
+    success, BlockedError.trace when all tiers fail."""
+
+    def __init__(self, tiers, memory=None, retry_attempts=1, sleep=None,
+                 rate_limit_retries=2, rate_limit_wait_s=5.0, clock=None):
         self.tiers = tiers
         self.memory = memory
         self._retry_attempts = retry_attempts
         self._sleep = sleep
+        self._rate_limit_retries = rate_limit_retries
+        self._rate_limit_wait_s = rate_limit_wait_s
+        self._clock = clock or time.monotonic
 
     def _ordered(self, url: str):
         if not self.memory:
@@ -29,12 +45,21 @@ class Orchestrator:
         rest = [t for t in self.tiers if t.tier != remembered]
         return preferred + rest
 
-    async def scrape(self, url: str) -> ScrapeResult:
-        attempts: list[int] = []
-        last_error: BlockedError | None = None
+    def _step(self, tier, verdict, reason, started) -> dict:
+        return {"tier": tier.tier, "verdict": verdict.value, "reason": reason,
+                "seconds": round(self._clock() - started, 2)}
 
-        for tier in self._ordered(url):
+    async def scrape(self, url: str) -> ScrapeResult:
+        tiers = list(self._ordered(url))
+        attempts: list[int] = []
+        trace: list[dict] = []
+        last_error: BlockedError | None = None
+        waits = 0
+        i = 0
+        while i < len(tiers):
+            tier = tiers[i]
             attempts.append(tier.tier)
+            started = self._clock()
             try:
                 result = await with_retry(
                     lambda t=tier: t.fetch(url),
@@ -42,19 +67,42 @@ class Orchestrator:
                     sleep=self._sleep,
                 )
             except BlockedError as e:
+                verdict = e.verdict or Verdict.BLOCKED
+                trace.append(self._step(tier, verdict, e.reason, started))
                 last_error = e
+                if verdict is Verdict.RATE_LIMITED and waits < self._rate_limit_retries:
+                    waits += 1
+                    delay = e.retry_after if e.retry_after is not None \
+                        else self._rate_limit_wait_s * 2 ** (waits - 1)
+                    await (self._sleep or asyncio.sleep)(delay)
+                    continue                      # same tier again
+                waits = 0
+                if verdict is Verdict.BLOCKED_IP:
+                    i = next((j for j in range(i + 1, len(tiers))
+                              if tiers[j].tier >= PAID_TIER_MIN), len(tiers))
+                else:
+                    i += 1
                 continue
             if result.ok:
+                trace.append(self._step(tier, Verdict.OK, "", started))
                 result.meta["attempts"] = attempts
+                result.meta["trace"] = trace
                 if self.memory:
                     self.memory.record(url, result.tier)
                 return result
-            last_error = BlockedError(f"tier{tier.tier} empty", status=result.status)
+            trace.append(self._step(tier, Verdict.INCOMPLETE, "empty result", started))
+            last_error = BlockedError(f"tier{tier.tier} empty", status=result.status,
+                                      verdict=Verdict.INCOMPLETE)
+            waits = 0
+            i += 1
 
-        raise BlockedError(
+        err = BlockedError(
             f"all tiers failed after {attempts}",
             status=last_error.status if last_error else 0,
+            verdict=last_error.verdict if last_error else None,
         )
+        err.trace = trace
+        raise err
 
 
 def build_orchestrator(settings) -> "Orchestrator":
