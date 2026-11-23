@@ -192,6 +192,9 @@ def main(argv=None, settings: Settings | None = None) -> int:
         result = asyncio.run(orch.scrape(args.url))
     except BlockedError as e:
         print(f"All tiers failed: {e} (status={e.status})", file=sys.stderr)
+        for step in e.trace:
+            print(f"  tier {step['tier']}: {step['verdict']} - {step['reason']} "
+                  f"({step['seconds']}s)", file=sys.stderr)
         return 1
 
     if args.css:
