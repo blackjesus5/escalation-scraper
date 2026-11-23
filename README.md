@@ -111,6 +111,21 @@ Cloud) already brings its own residential proxies, so proxies here matter most f
 4. Firecrawl API — managed proxies for hardest sites. With a key: SDK (proxies,
    higher limits). Without a key: keyless free tier over REST (rate-limited).
 
+## How failures are handled (v3)
+
+Every response is classified by `scraper/gate.py`:
+
+| Verdict | Example | What the ladder does |
+|---|---|---|
+| ok | real page | return it |
+| incomplete | JS shell, under 100 visible chars | next tier |
+| challenge | "Just a moment", `cf_chl_opt` | next tier (a browser tier) |
+| rate_limited | HTTP 429, Cloudflare 1015 | wait (Retry-After, else 5 s, 10 s, ...), retry the same tier, up to `SCRAPER_RATE_LIMIT_RETRIES` times (default 2; base wait `SCRAPER_RATE_LIMIT_WAIT_S`, default 5) |
+| blocked_ip | Cloudflare 1005–1009 | skip the free tiers (same IP) and go to tier 3/4 if enabled |
+| blocked | 403, 1010, 1020 | next tier |
+
+`--format json` output carries `meta.trace`: one entry per attempt with tier, verdict, reason and seconds. When every tier fails, the CLI prints the same lines to stderr.
+
 ## Documents
 
 Binary documents (PDF, DOCX, XLSX, PPTX) are detected at tier 1 and converted to
