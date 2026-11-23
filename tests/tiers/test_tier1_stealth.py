@@ -73,3 +73,25 @@ async def test_tier1_accepts_solved_page_despite_stale_cf_header():
     resp.headers["cf-mitigated"] = "challenge"
     r = await StealthTier(fetch_fn=lambda url: resp).fetch("https://x.com")
     assert r.ok
+
+
+from scraper.gate import Verdict
+
+
+@pytest.mark.asyncio
+async def test_tier1_rate_limit_carries_verdict_and_retry_after():
+    resp = FakeResp(429, "<html><body>slow down</body></html>")
+    resp.headers["Retry-After"] = "7"
+    with pytest.raises(BlockedError) as e:
+        await StealthTier(fetch_fn=lambda url: resp).fetch("https://x.com")
+    assert e.value.verdict is Verdict.RATE_LIMITED
+    assert e.value.retry_after == 7.0
+
+
+@pytest.mark.asyncio
+async def test_tier1_challenge_verdict():
+    html = "<html><head><title>Just a moment...</title></head></html>"
+    with pytest.raises(BlockedError) as e:
+        await StealthTier(fetch_fn=lambda url: FakeResp(403, html)).fetch("https://x.com")
+    assert e.value.verdict is Verdict.CHALLENGE
+    assert "tier1" in e.value.reason

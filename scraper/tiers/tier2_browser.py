@@ -1,5 +1,5 @@
 from scraper.result import ScrapeResult, BlockedError
-from scraper.detect import is_blocked
+from scraper.gate import Verdict, classify
 from scraper.parse import html_to_markdown
 
 
@@ -32,8 +32,10 @@ class BrowserTier:
         else:
             status, html = await self._real_render(url)
 
-        if is_blocked(status, html):
-            raise BlockedError(f"tier2 blocked (status={status})", status=status)
+        verdict, why = classify(status, html)
+        if verdict is not Verdict.OK:
+            raise BlockedError(f"tier2 {verdict.value}: {why} (status={status})",
+                               status=status, verdict=verdict)
 
         return ScrapeResult(url=url, markdown=html_to_markdown(html),
                             tier=self.tier, status=status, html=html)

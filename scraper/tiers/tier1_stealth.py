@@ -1,7 +1,8 @@
 import inspect
 
 from scraper.result import ScrapeResult, BlockedError
-from scraper.detect import is_blocked, is_binary
+from scraper.detect import is_binary
+from scraper.gate import Verdict, classify, header, parse_retry_after
 from scraper.parse import html_to_markdown, bytes_to_markdown
 
 
@@ -69,8 +70,13 @@ class StealthTier:
             return ScrapeResult(url=url, markdown="", tier=self.tier,
                                 status=status, meta={"binary": True, "content_type": ct})
 
-        if is_blocked(status, html):
-            raise BlockedError(f"tier{self.tier} blocked (status={status})", status=status)
+        verdict, why = classify(status, html)
+        if verdict is not Verdict.OK:
+            raise BlockedError(
+                f"tier{self.tier} {verdict.value}: {why} (status={status})",
+                status=status, verdict=verdict,
+                retry_after=parse_retry_after(header(headers, "retry-after")),
+            )
 
         return ScrapeResult(url=url, markdown=html_to_markdown(html),
                             tier=self.tier, status=status, html=html)
