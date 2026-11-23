@@ -30,3 +30,9 @@ def test_proxies_parse_comma_separated(monkeypatch):
     from scraper.config import Settings
     s = Settings(_env_file=None)
     assert s.proxies == ["http://a:1", "http://b:2"]
+
+
+def test_rate_limit_defaults():
+    s = Settings(_env_file=None)
+    assert s.rate_limit_retries == 2
+    assert s.rate_limit_wait_s == 5.0

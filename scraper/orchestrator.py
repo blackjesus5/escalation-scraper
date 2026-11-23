@@ -136,4 +136,6 @@ def build_orchestrator(settings) -> "Orchestrator":
         tiers.append(ApiTier(api_key=settings.firecrawl_api_key))
     from scraper.memory import TierMemory
     memory = TierMemory(path=".scraper_memory.json", reprobe_rate=settings.reprobe_rate)
-    return Orchestrator(tiers, memory=memory, retry_attempts=settings.retry_attempts)
+    return Orchestrator(tiers, memory=memory, retry_attempts=settings.retry_attempts,
+                        rate_limit_retries=settings.rate_limit_retries,
+                        rate_limit_wait_s=settings.rate_limit_wait_s)

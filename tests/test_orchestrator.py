@@ -228,3 +228,10 @@ async def test_trace_attached_to_final_error():
     with pytest.raises(BlockedError) as e:
         await Orchestrator([ScriptedTier(0, [ch]), ScriptedTier(1, [plain])]).scrape("https://x.com")
     assert [s["verdict"] for s in e.value.trace] == ["challenge", "blocked"]
+
+
+def test_build_passes_rate_limit_settings():
+    s = Settings(_env_file=None, rate_limit_retries=4, rate_limit_wait_s=1.5)
+    orch = build_orchestrator(s)
+    assert orch._rate_limit_retries == 4
+    assert orch._rate_limit_wait_s == 1.5

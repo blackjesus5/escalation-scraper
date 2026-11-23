@@ -40,6 +40,11 @@ class Settings(BaseSettings):
     respect_crawl_delay: bool = True  # honor robots.txt Crawl-delay when it's larger
     retry_attempts: int = 3           # tries per tier on transient network errors (1 = no retry)
 
+    # 429 / Cloudflare 1015: wait and retry the same tier this many times before
+    # escalating. Wait = Retry-After if sent, else rate_limit_wait_s * 2^(n-1).
+    rate_limit_retries: int = 2
+    rate_limit_wait_s: float = 5.0
+
     @field_validator("proxies", mode="before")
     @classmethod
     def _split_proxies(cls, v):
