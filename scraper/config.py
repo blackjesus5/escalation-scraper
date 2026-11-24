@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     # (otherwise pydantic-settings tries to JSON-parse it and fails).
     proxies: Annotated[list[str], NoDecode] = []
 
+    # Per-site starting tier, e.g. SCRAPER_PINS="reddit.com=1,uxdesign.cc=1".
+    # Matches the domain and its subdomains; overrides tier memory.
+    pins: Annotated[dict[str, int], NoDecode] = {}
+
     # Bulk-crawl ops knobs (overridable per run via CLI flags).
     crawl_concurrency: int = 4        # how many URLs fetched at once
     crawl_rate_s: float = 1.0         # min seconds between requests to one domain
@@ -51,6 +55,18 @@ class Settings(BaseSettings):
         # Accept a friendly comma-separated string from the env, not just JSON.
         if isinstance(v, str):
             return [p.strip() for p in v.split(",") if p.strip()]
+        return v
+
+    @field_validator("pins", mode="before")
+    @classmethod
+    def _split_pins(cls, v):
+        if isinstance(v, str):
+            out = {}
+            for part in v.split(","):
+                if "=" in part:
+                    domain, tier = part.split("=", 1)
+                    out[domain.strip().lower()] = int(tier)
+            return out
         return v
 
     @property

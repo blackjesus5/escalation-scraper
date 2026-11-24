@@ -1,5 +1,6 @@
 import asyncio
 import time
+from urllib.parse import urlparse
 
 from scraper.gate import Verdict
 from scraper.result import ScrapeResult, BlockedError
@@ -24,7 +25,7 @@ class Orchestrator:
     success, BlockedError.trace when all tiers fail."""
 
     def __init__(self, tiers, memory=None, retry_attempts=1, sleep=None,
-                 rate_limit_retries=2, rate_limit_wait_s=5.0, clock=None):
+                 rate_limit_retries=2, rate_limit_wait_s=5.0, clock=None, pins=None):
         self.tiers = tiers
         self.memory = memory
         self._retry_attempts = retry_attempts
@@ -32,8 +33,19 @@ class Orchestrator:
         self._rate_limit_retries = rate_limit_retries
         self._rate_limit_wait_s = rate_limit_wait_s
         self._clock = clock or time.monotonic
+        self._pins = dict(pins or {})
+
+    def _pinned(self, url: str) -> int | None:
+        host = urlparse(url).hostname or ""
+        for domain, tier in self._pins.items():
+            if host == domain or host.endswith("." + domain):
+                return tier
+        return None
 
     def _ordered(self, url: str):
+        pin = self._pinned(url)
+        if pin is not None:
+            return [t for t in self.tiers if t.tier >= pin]
         if not self.memory:
             return self.tiers
         if self.memory.should_reprobe():
@@ -138,4 +150,5 @@ def build_orchestrator(settings) -> "Orchestrator":
     memory = TierMemory(path=".scraper_memory.json", reprobe_rate=settings.reprobe_rate)
     return Orchestrator(tiers, memory=memory, retry_attempts=settings.retry_attempts,
                         rate_limit_retries=settings.rate_limit_retries,
-                        rate_limit_wait_s=settings.rate_limit_wait_s)
+                        rate_limit_wait_s=settings.rate_limit_wait_s,
+                        pins=settings.pins)

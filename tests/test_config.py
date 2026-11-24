@@ -36,3 +36,13 @@ def test_rate_limit_defaults():
     s = Settings(_env_file=None)
     assert s.rate_limit_retries == 2
     assert s.rate_limit_wait_s == 5.0
+
+
+def test_pins_parse_from_env(monkeypatch):
+    monkeypatch.setenv("SCRAPER_PINS", "Reddit.com=1, uxdesign.cc=2")
+    s = Settings(_env_file=None)
+    assert s.pins == {"reddit.com": 1, "uxdesign.cc": 2}
+
+
+def test_pins_default_empty():
+    assert Settings(_env_file=None).pins == {}

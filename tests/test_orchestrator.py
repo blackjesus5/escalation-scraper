@@ -235,3 +235,33 @@ def test_build_passes_rate_limit_settings():
     orch = build_orchestrator(s)
     assert orch._rate_limit_retries == 4
     assert orch._rate_limit_wait_s == 1.5
+
+
+@pytest.mark.asyncio
+async def test_pin_skips_cheaper_tiers_including_subdomains():
+    t0, t1 = ScriptedTier(0), ScriptedTier(1)
+    orch = Orchestrator([t0, t1], pins={"reddit.com": 1})
+    r = await orch.scrape("https://www.reddit.com/r/x")
+    assert r.tier == 1
+    assert t0.calls == 0
+
+
+@pytest.mark.asyncio
+async def test_pin_does_not_match_other_domains():
+    t0, t1 = ScriptedTier(0), ScriptedTier(1)
+    r = await Orchestrator([t0, t1], pins={"reddit.com": 1}).scrape("https://notreddit.com/")
+    assert r.tier == 0
+
+
+@pytest.mark.asyncio
+async def test_pin_overrides_memory():
+    mem = TierMemory()
+    mem.record("https://www.reddit.com/a", 0)
+    t0, t1 = ScriptedTier(0), ScriptedTier(1)
+    r = await Orchestrator([t0, t1], memory=mem, pins={"reddit.com": 1}).scrape("https://www.reddit.com/b")
+    assert r.tier == 1
+
+
+def test_build_passes_pins():
+    s = Settings(_env_file=None, pins={"reddit.com": 1})
+    assert build_orchestrator(s)._pins == {"reddit.com": 1}
