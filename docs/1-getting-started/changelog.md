@@ -12,9 +12,33 @@ Added:
 Changed:
 - Teaching course: definitions cross-checked against Wikipedia; corrected Cloudflare, Docker (containers share the host kernel), residential proxy (sourcing), XHR interception (also fetch) and hiQ v. LinkedIn (later breach-of-contract ruling and settlement)
 
-## v3: layer-aware ladder (planned, not built)
+## v3: layer-aware ladder (in progress: phases 1–2 of 6 built)
 
-Design and build plan only: [`docs/2-versions/v3-layer-aware-ladder/`](../2-versions/v3-layer-aware-ladder/).
+Design and build plan: [`docs/2-versions/v3-layer-aware-ladder/`](../2-versions/v3-layer-aware-ladder/).
+
+Phase 1, verdicts (branch `feat/v3-phase1`):
+
+Added:
+- `scraper/gate.py`: classifies every response as ok, incomplete, challenge, rate_limited, blocked_ip or blocked; reads Cloudflare 1xxx codes and `Retry-After`
+- `tests/test_gate.py`
+
+Changed:
+- `scraper/orchestrator.py`: waits and retries the same tier on rate limits; skips the free tiers on IP bans; records `meta.trace`
+- `scraper/result.py`: `BlockedError` carries `verdict`, `retry_after`, `trace`
+- `scraper/tiers/tier1_stealth.py`, `tier2_browser.py` (and tier 0 through tier 1): raise verdicts
+- `scraper/detect.py`: `is_blocked()` uses the gate
+- `scraper/config.py`: `SCRAPER_RATE_LIMIT_RETRIES`, `SCRAPER_RATE_LIMIT_WAIT_S`
+- `scraper/cli.py`: prints the trace when every tier fails
+- tests: 106 → 140
+
+Phase 2, embedded data and pinned tiers (same branch):
+
+Changed:
+- `scraper/parse.py`: `extract_embedded()` reads `__NEXT_DATA__`, `__NUXT_DATA__`, `window.__INITIAL_STATE__` and JSON-LD from the HTML
+- `scraper/tiers/tier0_http.py`: answers JavaScript-only pages from that embedded data instead of escalating (`meta.source = "embedded"`)
+- `scraper/config.py`, `scraper/orchestrator.py`: `SCRAPER_PINS` starts chosen sites (and their subdomains) at a fixed tier
+- `.env.example`, `docs/1-getting-started/install.md`: new settings
+- tests: 140 → 155
 
 ## v2.2: Cloudflare fixes (2026-11-16, tag `v2.2`)
 

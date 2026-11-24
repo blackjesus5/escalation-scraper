@@ -1,3 +1,5 @@
+from scraper.parse import APP_DATA_KEYS, embedded_to_markdown, extract_embedded
+from scraper.result import ScrapeResult
 from scraper.tiers.tier1_stealth import StealthTier
 
 
@@ -20,3 +22,12 @@ class HttpTier(StealthTier):
     def _real_fetch(self, url: str, proxy=None):
         from scrapling.fetchers import AsyncFetcher
         return AsyncFetcher.get(url, **self._fetch_kwargs(proxy))
+
+    def _on_incomplete(self, url: str, status: int, html: str) -> ScrapeResult | None:
+        # JS-rendered shells often ship their data in the HTML; read it instead
+        # of starting a browser. JSON-LD alone is too generic to count.
+        data = extract_embedded(html)
+        if not data or not any(k in data for k in APP_DATA_KEYS):
+            return None
+        return ScrapeResult(url=url, markdown=embedded_to_markdown(data), tier=self.tier,
+                            status=status, json=data, html=html, meta={"source": "embedded"})

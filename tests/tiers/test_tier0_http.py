@@ -38,3 +38,25 @@ async def test_tier0_escalates_on_js_shell():
     shell = "<html><body><div id=root></div><script>" + "x=1;" * 3000 + "</script></body></html>"
     with pytest.raises(BlockedError):
         await HttpTier(fetch_fn=lambda url: FakeResp(200, shell)).fetch("https://x.com")
+
+
+NEXT_SHELL = ('<html><body><div id="__next"></div>'
+              '<script id="__NEXT_DATA__" type="application/json">'
+              '{"props":{"pageProps":{"title":"Hut list"}}}</script></body></html>')
+
+
+@pytest.mark.asyncio
+async def test_tier0_returns_embedded_data_for_js_shell():
+    r = await HttpTier(fetch_fn=lambda url: FakeResp(200, NEXT_SHELL)).fetch("https://x.com")
+    assert r.tier == 0
+    assert r.meta["source"] == "embedded"
+    assert r.json["next_data"]["props"]["pageProps"]["title"] == "Hut list"
+    assert r.ok
+
+
+@pytest.mark.asyncio
+async def test_tier0_json_ld_alone_does_not_rescue():
+    shell = ('<html><body><div id=root></div><script type="application/ld+json">'
+             '{"@type":"Organization","name":"A"}</script></body></html>')
+    with pytest.raises(BlockedError):
+        await HttpTier(fetch_fn=lambda url: FakeResp(200, shell)).fetch("https://x.com")

@@ -34,20 +34,12 @@ def visible_text(html: str) -> str:
 
 
 def is_blocked(status: int, html: str) -> bool:
+    """True for anything the gate does not call OK. Kept for callers that only
+    need yes/no; tiers use gate.classify() directly."""
     # No cf-mitigated header check: browser fetches report the first (challenge)
     # response's headers even after the challenge is solved.
-    if status in BLOCK_STATUSES:
-        return True
-    low = html.lower()
-    if any(m in low for m in CHALLENGE_MARKERS):
-        return True
-    text = visible_text(html).lower()
-    # near-empty body means JS-rendered or blocked
-    if len(text) < MIN_BODY_CHARS:
-        return True
-    if len(text) < WEAK_MARKER_MAX_TEXT and any(m in text for m in WEAK_MARKERS):
-        return True
-    return False
+    from scraper.gate import Verdict, classify  # local import: gate imports this module
+    return classify(status, html)[0] is not Verdict.OK
 
 
 def is_binary(content_type: str, url: str) -> bool:

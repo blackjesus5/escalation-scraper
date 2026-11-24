@@ -79,6 +79,9 @@ Ops / crawl options, all optional:
     SCRAPER_CRAWL_RATE_S=1.0                   # min seconds between requests to one domain
     SCRAPER_RESPECT_CRAWL_DELAY=true           # honor robots.txt Crawl-delay when larger than the rate
     SCRAPER_RETRY_ATTEMPTS=3                   # tries per tier on transient network errors (1 = no retry)
+    SCRAPER_PINS=reddit.com=1,uxdesign.cc=1    # start these sites at tier 1 (full JS content)
+    SCRAPER_RATE_LIMIT_RETRIES=2               # waits on 429/1015 before escalating
+    SCRAPER_RATE_LIMIT_WAIT_S=5                # first wait when no Retry-After is sent
 
 ### Free proxies
 
@@ -110,6 +113,23 @@ Cloud) already brings its own residential proxies, so proxies here matter most f
    extraction (needs BROWSER_USE_API_KEY, paid per run, capped at $0.50/run)
 4. Firecrawl API — managed proxies for hardest sites. With a key: SDK (proxies,
    higher limits). Without a key: keyless free tier over REST (rate-limited).
+
+## How failures are handled (v3)
+
+Every response is classified by `scraper/gate.py`:
+
+| Verdict | Example | What the ladder does |
+|---|---|---|
+| ok | real page | return it |
+| incomplete | JS shell, under 100 visible chars | next tier |
+| challenge | "Just a moment", `cf_chl_opt` | next tier (a browser tier) |
+| rate_limited | HTTP 429, Cloudflare 1015 | wait (Retry-After, else 5 s, 10 s, ...), retry the same tier, up to `SCRAPER_RATE_LIMIT_RETRIES` times (default 2; base wait `SCRAPER_RATE_LIMIT_WAIT_S`, default 5) |
+| blocked_ip | Cloudflare 1005–1009 | skip the free tiers (same IP) and go to tier 3/4 if enabled |
+| blocked | 403, 1010, 1020 | next tier |
+
+Tier 0 answers JavaScript-rendered pages from embedded framework data (`__NEXT_DATA__`, `__NUXT_DATA__`, `window.__INITIAL_STATE__`) when present; the result has `meta.source = "embedded"` and the data in `json`.
+
+`--format json` output carries `meta.trace`: one entry per attempt with tier, verdict, reason and seconds. When every tier fails, the CLI prints the same lines to stderr.
 
 ## Documents
 

@@ -94,3 +94,25 @@ def test_crawl_writes_files(tmp_path, monkeypatch):
     assert len(jsonl) == 2
     mds = list(out_dir.glob("*.md"))
     assert len(mds) == 2
+
+
+def test_cli_prints_trace_on_failure(monkeypatch, capsys):
+    from scraper import cli
+    from scraper.config import Settings
+    from scraper.result import BlockedError
+
+    class FailingOrch:
+        async def scrape(self, url):
+            err = BlockedError("all tiers failed after [0, 1]", status=403)
+            err.trace = [
+                {"tier": 0, "verdict": "challenge", "reason": "Cloudflare challenge page", "seconds": 1.2},
+                {"tier": 1, "verdict": "blocked", "reason": "HTTP 403", "seconds": 14.0},
+            ]
+            raise err
+
+    monkeypatch.setattr(cli, "build_orchestrator", lambda s: FailingOrch())
+    rc = cli.main(["https://x.com"], settings=Settings(_env_file=None))
+    err = capsys.readouterr().err
+    assert rc == 1
+    assert "tier 0: challenge - Cloudflare challenge page (1.2s)" in err
+    assert "tier 1: blocked - HTTP 403 (14.0s)" in err

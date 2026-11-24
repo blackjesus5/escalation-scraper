@@ -1,7 +1,8 @@
 import inspect
 
 from scraper.result import ScrapeResult, BlockedError
-from scraper.detect import is_blocked, is_binary
+from scraper.detect import is_binary
+from scraper.gate import Verdict, classify, header, parse_retry_after
 from scraper.parse import html_to_markdown, bytes_to_markdown
 
 
@@ -40,6 +41,11 @@ class StealthTier:
         # fetch() awaits below.
         return StealthyFetcher.async_fetch(url, **self._fetch_kwargs(proxy))
 
+    def _on_incomplete(self, url: str, status: int, html: str) -> ScrapeResult | None:
+        """Chance to salvage an INCOMPLETE page before escalating. Browser tiers
+        already ran the page's JS, so the default is no rescue; tier 0 overrides."""
+        return None
+
     async def fetch(self, url: str) -> ScrapeResult:
         fetch_fn = self._fetch_fn or self._real_fetch
         # Only pass proxy when a pool is configured, so existing single-arg fakes
@@ -69,8 +75,17 @@ class StealthTier:
             return ScrapeResult(url=url, markdown="", tier=self.tier,
                                 status=status, meta={"binary": True, "content_type": ct})
 
-        if is_blocked(status, html):
-            raise BlockedError(f"tier{self.tier} blocked (status={status})", status=status)
+        verdict, why = classify(status, html)
+        if verdict is Verdict.INCOMPLETE:
+            rescued = self._on_incomplete(url, status, html)
+            if rescued is not None:
+                return rescued
+        if verdict is not Verdict.OK:
+            raise BlockedError(
+                f"tier{self.tier} {verdict.value}: {why} (status={status})",
+                status=status, verdict=verdict,
+                retry_after=parse_retry_after(header(headers, "retry-after")),
+            )
 
         return ScrapeResult(url=url, markdown=html_to_markdown(html),
                             tier=self.tier, status=status, html=html)
