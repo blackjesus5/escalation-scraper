@@ -1,8 +1,12 @@
+import asyncio
+import contextlib
 import inspect
+import os
 
 from scraper.result import ScrapeResult, BlockedError
 from scraper.detect import is_binary
 from scraper.gate import Verdict, classify, header, parse_retry_after
+from scraper.ops.proxies import site_key
 from scraper.parse import html_to_markdown, bytes_to_markdown
 
 
@@ -13,7 +17,8 @@ class StealthTier:
 
     tier = 1
 
-    def __init__(self, fetch_fn=None, convert_bytes_fn=None, proxy_pool=None):
+    def __init__(self, fetch_fn=None, convert_bytes_fn=None, proxy_pool=None,
+                 profile_dir=None):
         # fetch_fn injectable for tests; real default wired lazily to avoid
         # importing scrapling at module load.
         self._fetch_fn = fetch_fn
@@ -22,14 +27,20 @@ class StealthTier:
         self._convert_bytes_fn = convert_bytes_fn or bytes_to_markdown
         # optional round-robin ProxyPool; when set, each fetch draws the next proxy.
         self._proxy_pool = proxy_pool
+        # Persistent browser profile per site (<profile_dir>/<site>/): cookies such
+        # as cf_clearance survive between pages and runs, so a solved challenge is
+        # not solved again (170 s -> 5 s measured). None = fresh profile each fetch.
+        self._profile_dir = profile_dir or None
+        self._profile_locks: dict[str, asyncio.Lock] = {}
 
     @staticmethod
-    def _fetch_kwargs(proxy=None, locale=None, timezone_id=None) -> dict:
+    def _fetch_kwargs(proxy=None, locale=None, timezone_id=None, user_data_dir=None) -> dict:
         # solve_cloudflare: Scrapling waits out / clicks the Cloudflare
         # interstitial and Turnstile before returning the page.
         kwargs = {"solve_cloudflare": True}
         # locale/timezone_id match the proxy's country (see ops/proxies.py).
-        for k, v in (("proxy", proxy), ("locale", locale), ("timezone_id", timezone_id)):
+        for k, v in (("proxy", proxy), ("locale", locale), ("timezone_id", timezone_id),
+                     ("user_data_dir", user_data_dir)):
             if v:
                 kwargs[k] = v
         return kwargs
@@ -53,9 +64,16 @@ class StealthTier:
         # The site's sticky proxy (+ locale/timezone); nothing extra without a
         # pool, so single-arg fakes and the direct path keep working.
         ident = self._proxy_pool.identity(url) if self._proxy_pool is not None else {}
-        resp = fetch_fn(url, **ident)
-        if inspect.isawaitable(resp):
-            resp = await resp
+        lock = contextlib.nullcontext()
+        if self._profile_dir is not None:
+            site = site_key(url)
+            ident["user_data_dir"] = os.path.join(self._profile_dir, site)
+            # Chromium refuses to open one profile twice, so same-site fetches queue.
+            lock = self._profile_locks.setdefault(site, asyncio.Lock())
+        async with lock:
+            resp = fetch_fn(url, **ident)
+            if inspect.isawaitable(resp):
+                resp = await resp
         html = getattr(resp, "html_content", "") or ""
         status = getattr(resp, "status", 200)
         headers = getattr(resp, "headers", None) or {}

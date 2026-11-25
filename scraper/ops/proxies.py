@@ -19,7 +19,7 @@ COUNTRY_IDENTITY = {
 }
 
 
-def _site(url: str) -> str:
+def site_key(url: str) -> str:
     # shortcut: last two host labels, so www./old.reddit.com share a proxy; all
     # .co.uk-style sites share one too, which only reduces spread.
     host = urlparse(url).hostname or ""
@@ -45,7 +45,7 @@ class ProxyPool:
     def identity(self, url: str) -> dict:
         if not self._proxies:
             return {}
-        proxy, cc = self._proxies[self._index(_site(url))]
+        proxy, cc = self._proxies[self._index(site_key(url))]
         ident = {"proxy": proxy}
         if cc in COUNTRY_IDENTITY:
             ident["locale"], ident["timezone_id"] = COUNTRY_IDENTITY[cc]
@@ -55,6 +55,6 @@ class ProxyPool:
         """Move this site to the next proxy. False when there is no other one."""
         if len(self._proxies) < 2:
             return False
-        site = _site(url)
+        site = site_key(url)
         self._shift[site] = self._shift.get(site, 0) + 1
         return True

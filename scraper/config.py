@@ -25,6 +25,10 @@ class Settings(BaseSettings):
 
     tier_timeout_s: int = 30
 
+    # Tier 1 keeps one browser profile per site here, so Cloudflare cookies
+    # survive between pages and runs. Empty string = fresh profile every fetch.
+    profile_dir: str = "storage/profiles"
+
     # TierMemory downgrade re-probe: fraction of visits that ignore the remembered
     # tier and retry from the cheapest, so a site that got easier is rediscovered.
     reprobe_rate: float = 0.05
