@@ -12,7 +12,7 @@ Added:
 Changed:
 - Teaching course: definitions cross-checked against Wikipedia; corrected Cloudflare, Docker (containers share the host kernel), residential proxy (sourcing), XHR interception (also fetch) and hiQ v. LinkedIn (later breach-of-contract ruling and settlement)
 
-## v3: layer-aware ladder (in progress: phases 1–2 of 6 built)
+## v3: layer-aware ladder (in progress: phases 1–3 of 6 built)
 
 Design and build plan: [`docs/2-versions/v3-layer-aware-ladder/`](../2-versions/v3-layer-aware-ladder/).
 
@@ -39,6 +39,18 @@ Changed:
 - `scraper/config.py`, `scraper/orchestrator.py`: `SCRAPER_PINS` starts chosen sites (and their subdomains) at a fixed tier
 - `.env.example`, `docs/1-getting-started/install.md`: new settings
 - tests: 140 → 155
+
+Phase 3, proxy identity and spend cap (branch `feat/v3-phase3`):
+
+Changed:
+- `scraper/ops/proxies.py`: sticky proxy per site instead of round-robin; `#cc` country tag on each entry sets locale and timezone
+- `scraper/tiers/tier1_stealth.py`: passes proxy, `locale`, `timezone_id` to the browser; `tier0_http.py`: proxy only
+- `scraper/orchestrator.py`: on an IP ban, moves the site to another proxy and retries once before the paid tiers; skips paid tiers past `SCRAPER_MAX_SPEND_USD` (trace verdict `skipped`)
+- `scraper/tiers/tier3_agent.py`, `tier4_api.py`: `cost_usd` (tier 3 at its $0.50 cap; tier 4 not counted)
+- `scraper/config.py`: `SCRAPER_MAX_SPEND_USD` (default 2.0)
+- tests: 155 → 172
+
+Left out of the design's phase 3: no `.scraper_profiles.json`/`DomainProfile` migration. The proxy choice is a hash of the domain, so it is the same every run without being stored; only a rotation after a ban resets when the run ends.
 
 ## v2.2: Cloudflare fixes (2026-11-16, tag `v2.2`)
 
