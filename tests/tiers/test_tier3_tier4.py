@@ -84,3 +84,13 @@ async def test_tier4_reads_status_from_metadata():
     tier = ApiTier(scrape_fn=lambda url: {"markdown": "# ok", "metadata": {"statusCode": 201}})
     r = await tier.fetch("https://x.com")
     assert r.status == 201
+
+
+@pytest.mark.asyncio
+async def test_agent_api_error_becomes_blocked_error_not_a_crash():
+    from browser_use_sdk import BrowserUseError
+    def boom(url, task, schema):
+        raise BrowserUseError(402, "You need at least $0.10 in credits. Current balance: $0.00")
+    with pytest.raises(BlockedError) as e:
+        await AgentTier(run_fn=boom).fetch("https://x.com")
+    assert e.value.status == 402 and "credits" in e.value.reason
