@@ -48,7 +48,7 @@ Changed:
 - `scraper/orchestrator.py`: on an IP ban, moves the site to another proxy and retries once before the paid tiers; skips paid tiers past `SCRAPER_MAX_SPEND_USD` (trace verdict `skipped`)
 - `scraper/tiers/tier3_agent.py`, `tier4_api.py`: `cost_usd` (tier 3 at its $0.50 cap; tier 4 not counted)
 - `scraper/config.py`: `SCRAPER_MAX_SPEND_USD` (default 2.0)
-- tests: 155 → 172
+- tests: 155 → 171
 
 Left out of the design's phase 3: no `.scraper_profiles.json`/`DomainProfile` migration. The proxy choice is a hash of the domain, so it is the same every run without being stored; only a rotation after a ban resets when the run ends.
 
