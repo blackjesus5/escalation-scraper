@@ -25,7 +25,8 @@ class Orchestrator:
     success, BlockedError.trace when all tiers fail."""
 
     def __init__(self, tiers, memory=None, retry_attempts=1, sleep=None,
-                 rate_limit_retries=2, rate_limit_wait_s=5.0, clock=None, pins=None):
+                 rate_limit_retries=2, rate_limit_wait_s=5.0, clock=None, pins=None,
+                 proxy_pool=None, max_spend_usd=None):
         self.tiers = tiers
         self.memory = memory
         self._retry_attempts = retry_attempts
@@ -34,6 +35,11 @@ class Orchestrator:
         self._rate_limit_wait_s = rate_limit_wait_s
         self._clock = clock or time.monotonic
         self._pins = dict(pins or {})
+        self._proxy_pool = proxy_pool
+        # Paid spend across every scrape of this orchestrator (one run or crawl).
+        # None = no limit. Each paid attempt is charged its worst-case cost.
+        self._max_spend_usd = max_spend_usd
+        self.spent_usd = 0.0
 
     def _pinned(self, url: str) -> int | None:
         host = urlparse(url).hostname or ""
@@ -67,11 +73,21 @@ class Orchestrator:
         trace: list[dict] = []
         last_error: BlockedError | None = None
         waits = 0
+        rotated = False
         i = 0
         while i < len(tiers):
             tier = tiers[i]
-            attempts.append(tier.tier)
             started = self._clock()
+            cost = getattr(tier, "cost_usd", 0.0)
+            if cost and self._max_spend_usd is not None \
+                    and self.spent_usd + cost > self._max_spend_usd:
+                trace.append({"tier": tier.tier, "verdict": "skipped", "seconds": 0.0,
+                              "reason": f"spend budget: ${self.spent_usd:.2f} of "
+                                        f"${self._max_spend_usd:.2f} used"})
+                i += 1
+                continue
+            attempts.append(tier.tier)
+            self.spent_usd += cost
             try:
                 result = await with_retry(
                     lambda t=tier: t.fetch(url),
@@ -89,6 +105,11 @@ class Orchestrator:
                     await (self._sleep or asyncio.sleep)(delay)
                     continue                      # same tier again
                 waits = 0
+                if verdict is Verdict.BLOCKED_IP and tier.tier < PAID_TIER_MIN \
+                        and not rotated and self._proxy_pool is not None \
+                        and self._proxy_pool.rotate(url):
+                    rotated = True                # new IP for this site, same tier once
+                    continue
                 if verdict is Verdict.BLOCKED_IP:
                     i = next((j for j in range(i + 1, len(tiers))
                               if tiers[j].tier >= PAID_TIER_MIN), len(tiers))
@@ -151,4 +172,5 @@ def build_orchestrator(settings) -> "Orchestrator":
     return Orchestrator(tiers, memory=memory, retry_attempts=settings.retry_attempts,
                         rate_limit_retries=settings.rate_limit_retries,
                         rate_limit_wait_s=settings.rate_limit_wait_s,
-                        pins=settings.pins)
+                        pins=settings.pins, proxy_pool=pool,
+                        max_spend_usd=settings.max_spend_usd)

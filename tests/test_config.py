@@ -46,3 +46,9 @@ def test_pins_parse_from_env(monkeypatch):
 
 def test_pins_default_empty():
     assert Settings(_env_file=None).pins == {}
+
+
+def test_max_spend_default(monkeypatch):
+    assert Settings(_env_file=None).max_spend_usd == 2.0
+    monkeypatch.setenv("SCRAPER_MAX_SPEND_USD", "0.75")
+    assert Settings(_env_file=None).max_spend_usd == 0.75

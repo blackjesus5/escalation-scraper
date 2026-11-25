@@ -13,15 +13,17 @@ class HttpTier(StealthTier):
     tier = 0
 
     @staticmethod
-    def _fetch_kwargs(proxy=None) -> dict:
+    def _fetch_kwargs(proxy=None, locale=None, timezone_id=None) -> dict:
+        # shortcut: no browser, so no timezone; Accept-Language is not matched to
+        # the proxy's locale either. Add a header if a site checks it at tier 0.
         kwargs = {"impersonate": "chrome", "stealthy_headers": True}
         if proxy:
             kwargs["proxy"] = proxy
         return kwargs
 
-    def _real_fetch(self, url: str, proxy=None):
+    def _real_fetch(self, url: str, **ident):
         from scrapling.fetchers import AsyncFetcher
-        return AsyncFetcher.get(url, **self._fetch_kwargs(proxy))
+        return AsyncFetcher.get(url, **self._fetch_kwargs(**ident))
 
     def _on_incomplete(self, url: str, status: int, html: str) -> ScrapeResult | None:
         # JS-rendered shells often ship their data in the HTML; read it instead

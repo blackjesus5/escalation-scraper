@@ -265,3 +265,82 @@ async def test_pin_overrides_memory():
 def test_build_passes_pins():
     s = Settings(_env_file=None, pins={"reddit.com": 1})
     assert build_orchestrator(s)._pins == {"reddit.com": 1}
+
+
+from scraper.ops.proxies import ProxyPool
+
+
+def ban():
+    return BlockedError("banned", status=403, verdict=Verdict.BLOCKED_IP)
+
+
+@pytest.mark.asyncio
+async def test_ip_block_rotates_proxy_and_retries_same_tier_once():
+    pool = ProxyPool(["http://a", "http://b"])
+    before = pool.identity("https://x.com")["proxy"]
+    t0, t1 = ScriptedTier(0, [ban()]), ScriptedTier(1)
+    r = await Orchestrator([t0, t1], proxy_pool=pool).scrape("https://x.com")
+    assert r.tier == 0 and t0.calls == 2 and t1.calls == 0
+    assert pool.identity("https://x.com")["proxy"] != before
+    assert [s["verdict"] for s in r.meta["trace"]] == ["blocked_ip", "ok"]
+
+
+@pytest.mark.asyncio
+async def test_second_ip_block_after_rotation_goes_to_paid():
+    pool = ProxyPool(["http://a", "http://b", "http://c"])
+    t0, t1, t3 = ScriptedTier(0, [ban(), ban()]), ScriptedTier(1), ScriptedTier(3)
+    r = await Orchestrator([t0, t1, t3], proxy_pool=pool).scrape("https://x.com")
+    assert r.tier == 3 and t0.calls == 2 and t1.calls == 0
+
+
+@pytest.mark.asyncio
+async def test_ip_block_with_single_proxy_does_not_retry():
+    t0, t3 = ScriptedTier(0, [ban()]), ScriptedTier(3)
+    r = await Orchestrator([t0, t3], proxy_pool=ProxyPool(["http://a"])).scrape("https://x.com")
+    assert r.tier == 3 and t0.calls == 1
+
+
+class PaidTier(ScriptedTier):
+    cost_usd = 0.5
+
+
+@pytest.mark.asyncio
+async def test_spend_budget_skips_paid_tier_once_used_up():
+    t0 = ScriptedTier(0, [BlockedError("x", verdict=Verdict.BLOCKED)] * 2)
+    t3 = PaidTier(3)
+    orch = Orchestrator([t0, t3], max_spend_usd=0.6)
+    assert (await orch.scrape("https://a.com")).tier == 3
+    with pytest.raises(BlockedError) as e:
+        await orch.scrape("https://b.com")
+    assert t3.calls == 1
+    assert e.value.trace[-1]["verdict"] == "skipped"
+    assert orch.spent_usd == 0.5
+
+
+@pytest.mark.asyncio
+async def test_failed_paid_attempt_still_counts_toward_budget():
+    t3 = PaidTier(3, [BlockedError("x", verdict=Verdict.BLOCKED)])
+    orch = Orchestrator([t3], max_spend_usd=5)
+    with pytest.raises(BlockedError):
+        await orch.scrape("https://a.com")
+    assert orch.spent_usd == 0.5
+
+
+@pytest.mark.asyncio
+async def test_no_budget_means_no_limit():
+    orch = Orchestrator([PaidTier(3)])
+    for i in range(5):
+        await orch.scrape(f"https://s{i}.com")
+    assert orch.spent_usd == 2.5
+
+
+def test_build_passes_pool_and_budget():
+    s = Settings(_env_file=None, proxies=["http://a#us"], max_spend_usd=1.5)
+    o = build_orchestrator(s)
+    assert o._proxy_pool.identity("https://x.com")["locale"] == "en-US"
+    assert o._max_spend_usd == 1.5
+
+
+def test_agent_tier_cost_is_its_hard_cap():
+    from scraper.tiers.tier3_agent import AgentTier, MAX_COST_USD
+    assert AgentTier.cost_usd == MAX_COST_USD

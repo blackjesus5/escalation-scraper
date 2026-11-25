@@ -15,6 +15,9 @@ class ApiTier:
     tier is still usable for free."""
 
     tier = 4
+    # shortcut: Firecrawl bills credits on a plan, not per-call USD, so it is not
+    # counted against SCRAPER_MAX_SPEND_USD; give it a cost if you pay per page.
+    cost_usd = 0.0
 
     def __init__(self, scrape_fn=None, api_key: str | None = None):
         self._scrape_fn = scrape_fn

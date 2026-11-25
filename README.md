@@ -63,6 +63,7 @@ Create `.env`:
     SCRAPER_BROWSER_USE_API_KEY=bu-...
     SCRAPER_ENABLE_API=true
     SCRAPER_FIRECRAWL_API_KEY=fc-...            # optional — omit for keyless free tier
+    SCRAPER_MAX_SPEND_USD=2.0                  # paid cap per run or crawl; each tier 3 attempt counts $0.50
 
 Tier 3 (Browser Use Cloud) extras, all optional:
 
@@ -74,7 +75,7 @@ Tier 3 (Browser Use Cloud) extras, all optional:
 Ops / crawl options, all optional:
 
     SCRAPER_REPROBE_RATE=0.05                  # fraction of visits that retry the cheap tier (memory downgrade)
-    SCRAPER_PROXIES=http://p1:8080,http://p2   # round-robin proxy pool for tier 1 (comma-separated)
+    SCRAPER_PROXIES=http://p1:8080#de,http://p2#us  # sticky proxy per site for tiers 0-1; #cc = country
     SCRAPER_CRAWL_CONCURRENCY=4                # URLs fetched at once during --crawl
     SCRAPER_CRAWL_RATE_S=1.0                   # min seconds between requests to one domain
     SCRAPER_RESPECT_CRAWL_DELAY=true           # honor robots.txt Crawl-delay when larger than the rate
@@ -87,9 +88,13 @@ Ops / crawl options, all optional:
 
 Public free proxy lists are unreliable and insecure — don't hardcode them. For a
 dependable free pool, sign up for **Webshare** (free tier: 10 rotating proxies) and paste
-them into `SCRAPER_PROXIES` as `http://user:pass@host:port` (comma-separated). Tier 1's
-proxy path is verified to route through whatever you configure. Note tier 3 (Browser Use
-Cloud) already brings its own residential proxies, so proxies here matter most for tiers 1–2.
+them into `SCRAPER_PROXIES` as `http://user:pass@host:port#cc` (comma-separated), where
+`#cc` is the country Webshare lists for that proxy (`#us`, `#de`, ...). Each site always
+uses the same proxy, so it sees one visitor rather than ten; the country tag sets tier 1's
+browser language and timezone to match the IP. Tiers 0 and 1 route through it. Free
+proxies are datacenter IPs, which Cloudflare often flags: they spread load and give a
+second IP after a ban, but they do not beat IP-reputation blocks. Tier 3 (Browser Use
+Cloud) brings its own residential proxies for that.
 
 ## Use
 
@@ -124,7 +129,7 @@ Every response is classified by `scraper/gate.py`:
 | incomplete | JS shell, under 100 visible chars | next tier |
 | challenge | "Just a moment", `cf_chl_opt` | next tier (a browser tier) |
 | rate_limited | HTTP 429, Cloudflare 1015 | wait (Retry-After, else 5 s, 10 s, ...), retry the same tier, up to `SCRAPER_RATE_LIMIT_RETRIES` times (default 2; base wait `SCRAPER_RATE_LIMIT_WAIT_S`, default 5) |
-| blocked_ip | Cloudflare 1005–1009 | skip the free tiers (same IP) and go to tier 3/4 if enabled |
+| blocked_ip | Cloudflare 1005–1009 | move the site to another proxy and retry the same tier once (needs 2+ proxies); then skip the free tiers and go to tier 3/4 if enabled and within `SCRAPER_MAX_SPEND_USD` |
 | blocked | 403, 1010, 1020 | next tier |
 
 Tier 0 answers JavaScript-rendered pages from embedded framework data (`__NEXT_DATA__`, `__NUXT_DATA__`, `window.__INITIAL_STATE__`) when present; the result has `meta.source = "embedded"` and the data in `json`.

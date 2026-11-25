@@ -49,6 +49,10 @@ class Settings(BaseSettings):
     rate_limit_retries: int = 2
     rate_limit_wait_s: float = 5.0
 
+    # Cap on paid-tier spend per run or crawl, in USD. Each tier 3 attempt counts
+    # at its $0.50 hard cap, so 2.0 allows four agent runs.
+    max_spend_usd: float = 2.0
+
     @field_validator("proxies", mode="before")
     @classmethod
     def _split_proxies(cls, v):

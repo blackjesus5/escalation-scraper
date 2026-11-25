@@ -24,22 +24,24 @@ class StealthTier:
         self._proxy_pool = proxy_pool
 
     @staticmethod
-    def _fetch_kwargs(proxy=None) -> dict:
+    def _fetch_kwargs(proxy=None, locale=None, timezone_id=None) -> dict:
         # solve_cloudflare: Scrapling waits out / clicks the Cloudflare
         # interstitial and Turnstile before returning the page.
         kwargs = {"solve_cloudflare": True}
-        if proxy:
-            kwargs["proxy"] = proxy
+        # locale/timezone_id match the proxy's country (see ops/proxies.py).
+        for k, v in (("proxy", proxy), ("locale", locale), ("timezone_id", timezone_id)):
+            if v:
+                kwargs[k] = v
         return kwargs
 
-    def _real_fetch(self, url: str, proxy=None):
+    def _real_fetch(self, url: str, **ident):
         from scrapling.fetchers import StealthyFetcher
         # async_fetch is a classmethod — no instantiation. The sync .fetch() drives
         # Playwright's sync API, which raises inside a running asyncio loop, so use
         # the async variant here. Returns a Response exposing .status, .headers
         # (dict), .html_content, .css(), .get_all_text(). Returns a coroutine that
         # fetch() awaits below.
-        return StealthyFetcher.async_fetch(url, **self._fetch_kwargs(proxy))
+        return StealthyFetcher.async_fetch(url, **self._fetch_kwargs(**ident))
 
     def _on_incomplete(self, url: str, status: int, html: str) -> ScrapeResult | None:
         """Chance to salvage an INCOMPLETE page before escalating. Browser tiers
@@ -48,12 +50,10 @@ class StealthTier:
 
     async def fetch(self, url: str) -> ScrapeResult:
         fetch_fn = self._fetch_fn or self._real_fetch
-        # Only pass proxy when a pool is configured, so existing single-arg fakes
-        # and the no-proxy path keep working unchanged.
-        if self._proxy_pool is not None:
-            resp = fetch_fn(url, proxy=self._proxy_pool.next())
-        else:
-            resp = fetch_fn(url)
+        # The site's sticky proxy (+ locale/timezone); nothing extra without a
+        # pool, so single-arg fakes and the direct path keep working.
+        ident = self._proxy_pool.identity(url) if self._proxy_pool is not None else {}
+        resp = fetch_fn(url, **ident)
         if inspect.isawaitable(resp):
             resp = await resp
         html = getattr(resp, "html_content", "") or ""
