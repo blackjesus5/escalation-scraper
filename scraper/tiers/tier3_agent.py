@@ -27,6 +27,7 @@ class AgentTier:
     """
 
     tier = 3
+    cost_usd = MAX_COST_USD   # charged against SCRAPER_MAX_SPEND_USD per attempt
 
     def __init__(self, run_fn=None, api_key: str | None = None,
                  profile_id: str | None = None, proxy_country: str | None = None,
