@@ -81,6 +81,7 @@ Ops / crawl options, all optional:
     SCRAPER_RESPECT_CRAWL_DELAY=true           # honor robots.txt Crawl-delay when larger than the rate
     SCRAPER_RETRY_ATTEMPTS=3                   # tries per tier on transient network errors (1 = no retry)
     SCRAPER_PINS=reddit.com=1,uxdesign.cc=1    # start these sites at tier 1 (full JS content)
+    SCRAPER_PROFILE_DIR=storage/profiles       # tier 1 browser profile per site (keeps Cloudflare cookies); empty = off
     SCRAPER_RATE_LIMIT_RETRIES=2               # waits on 429/1015 before escalating
     SCRAPER_RATE_LIMIT_WAIT_S=5                # first wait when no Retry-After is sent
 
@@ -179,6 +180,9 @@ Flags:
 
 - **`--css` needs HTML.** It works on tiers 1–2 (which carry source HTML). If a page only
   succeeds at tier 3/4 there's no HTML to select against — use `--extract` instead.
+- **Free proxies can make Cloudflare worse.** With `SCRAPER_PROXIES` set, tier 1 solves
+  challenges through the proxy. A free datacenter proxy failed a challenge that passed
+  without it. If challenge pages start failing, try with `SCRAPER_PROXIES=` empty.
 - **Hardest sites still need paid help.** IP-reputation blocks (DataDome, Cloudflare
   Turnstile) require residential proxies. Tier 3 (Browser Use Cloud) covers most via
   its residential proxies + CAPTCHA solving; tier 4 (Firecrawl) is the last fallback.
