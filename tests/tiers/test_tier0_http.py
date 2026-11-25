@@ -60,3 +60,10 @@ async def test_tier0_json_ld_alone_does_not_rescue():
              '{"@type":"Organization","name":"A"}</script></body></html>')
     with pytest.raises(BlockedError):
         await HttpTier(fetch_fn=lambda url: FakeResp(200, shell)).fetch("https://x.com")
+
+
+def test_tier0_takes_proxy_but_ignores_browser_locale():
+    # curl_cffi has no timezone; locale/timezone_id must not reach AsyncFetcher.get
+    kw = HttpTier._fetch_kwargs("http://p1", locale="de-DE", timezone_id="Europe/Berlin")
+    assert kw["proxy"] == "http://p1"
+    assert "locale" not in kw and "timezone_id" not in kw

@@ -1,4 +1,5 @@
 import pytest
+from scraper.ops.proxies import ProxyPool
 from scraper.tiers.tier1_stealth import StealthTier
 from scraper.result import BlockedError
 
@@ -49,20 +50,24 @@ async def test_tier1_carries_source_html():
 @pytest.mark.asyncio
 async def test_tier1_passes_proxy_to_fetch():
     captured = {}
-    def fake(url, proxy=None):
-        captured["proxy"] = proxy
+    def fake(url, **kw):
+        captured.update(kw)
         return FakeResp(200, "<html><body>" + "hi " * 200 + "</body></html>")
-    class OnePool:
-        def next(self): return "http://p1"
-    tier = StealthTier(fetch_fn=fake, proxy_pool=OnePool())
+    tier = StealthTier(fetch_fn=fake, proxy_pool=ProxyPool(["http://p1#de"]))
     await tier.fetch("https://x.com")
-    assert captured["proxy"] == "http://p1"
+    assert captured == {"proxy": "http://p1", "locale": "de-DE", "timezone_id": "Europe/Berlin"}
 
 
 def test_tier1_enables_cloudflare_solver():
     assert StealthTier._fetch_kwargs()["solve_cloudflare"] is True
     assert StealthTier._fetch_kwargs("http://p1")["proxy"] == "http://p1"
     assert "proxy" not in StealthTier._fetch_kwargs()
+
+
+def test_tier1_passes_locale_and_timezone_to_browser():
+    kw = StealthTier._fetch_kwargs("http://p1", locale="de-DE", timezone_id="Europe/Berlin")
+    assert kw["locale"] == "de-DE" and kw["timezone_id"] == "Europe/Berlin"
+    assert "locale" not in StealthTier._fetch_kwargs()
 
 
 @pytest.mark.asyncio
