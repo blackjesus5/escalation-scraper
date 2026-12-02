@@ -16,6 +16,7 @@ class StealthTier:
     (solve_cloudflare). Cheapest tier that launches a browser."""
 
     tier = 1
+    direct_on_challenge = True   # retry once without the proxy if a challenge fails through it
 
     def __init__(self, fetch_fn=None, convert_bytes_fn=None, proxy_pool=None,
                  profile_dir=None):
@@ -59,6 +60,11 @@ class StealthTier:
         already ran the page's JS, so the default is no rescue; tier 0 overrides."""
         return None
 
+    @staticmethod
+    async def _call(fetch_fn, url: str, ident: dict):
+        resp = fetch_fn(url, **ident)
+        return await resp if inspect.isawaitable(resp) else resp
+
     async def fetch(self, url: str) -> ScrapeResult:
         fetch_fn = self._fetch_fn or self._real_fetch
         # The site's sticky proxy (+ locale/timezone); nothing extra without a
@@ -70,10 +76,17 @@ class StealthTier:
             ident["user_data_dir"] = os.path.join(self._profile_dir, site)
             # Chromium refuses to open one profile twice, so same-site fetches queue.
             lock = self._profile_locks.setdefault(site, asyncio.Lock())
+        meta = {}
         async with lock:
-            resp = fetch_fn(url, **ident)
-            if inspect.isawaitable(resp):
-                resp = await resp
+            resp = await self._call(fetch_fn, url, ident)
+            # A free datacenter proxy can fail a challenge that passes from our own
+            # IP (measured), so a browser tier tries once more without the proxy.
+            if self.direct_on_challenge and "proxy" in ident and classify(
+                    getattr(resp, "status", 200),
+                    getattr(resp, "html_content", "") or "")[0] is Verdict.CHALLENGE:
+                direct = {k: v for k, v in ident.items() if k == "user_data_dir"}
+                resp = await self._call(fetch_fn, url, direct)
+                meta["proxy"] = "skipped after challenge"
         html = getattr(resp, "html_content", "") or ""
         status = getattr(resp, "status", 200)
         headers = getattr(resp, "headers", None) or {}
@@ -106,4 +119,4 @@ class StealthTier:
             )
 
         return ScrapeResult(url=url, markdown=html_to_markdown(html),
-                            tier=self.tier, status=status, html=html)
+                            tier=self.tier, status=status, html=html, meta=meta)

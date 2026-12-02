@@ -67,3 +67,17 @@ def test_tier0_takes_proxy_but_ignores_browser_locale():
     kw = HttpTier._fetch_kwargs("http://p1", locale="de-DE", timezone_id="Europe/Berlin")
     assert kw["proxy"] == "http://p1"
     assert "locale" not in kw and "timezone_id" not in kw
+
+
+@pytest.mark.asyncio
+async def test_tier0_does_not_retry_challenge_without_proxy():
+    # tier 0 can't solve challenges, so a direct retry would only waste a request
+    from scraper.ops.proxies import ProxyPool
+    calls = []
+    def fake(url, **kw):
+        calls.append(kw)
+        return FakeResp(403, '<html><head><title>Just a moment...</title></head>'
+                             '<body><script>window._cf_chl_opt={}</script></body></html>')
+    with pytest.raises(BlockedError):
+        await HttpTier(fetch_fn=fake, proxy_pool=ProxyPool(["http://p1"])).fetch("https://x.com")
+    assert len(calls) == 1

@@ -180,9 +180,10 @@ Flags:
 
 - **`--css` needs HTML.** It works on tiers 1–2 (which carry source HTML). If a page only
   succeeds at tier 3/4 there's no HTML to select against — use `--extract` instead.
-- **Free proxies can make Cloudflare worse.** With `SCRAPER_PROXIES` set, tier 1 solves
-  challenges through the proxy. A free datacenter proxy failed a challenge that passed
-  without it. If challenge pages start failing, try with `SCRAPER_PROXIES=` empty.
+- **Free proxies can make Cloudflare worse.** A free datacenter proxy failed a challenge
+  that passed without it. So when a challenge fails through the proxy, tier 1 tries once
+  more from your own IP (`meta.proxy = "skipped after challenge"`). That retry uses your
+  real IP, so leave `SCRAPER_PROXIES` empty if the proxies are meant to hide it.
 - **Hardest sites still need paid help.** IP-reputation blocks (DataDome, Cloudflare
   Turnstile) require residential proxies. Tier 3 (Browser Use Cloud) covers most via
   its residential proxies + CAPTCHA solving; tier 4 (Firecrawl) is the last fallback.

@@ -136,3 +136,45 @@ async def test_tier1_same_site_fetches_do_not_share_profile_at_once(tmp_path):
     await asyncio.gather(*(tier.fetch(f"https://x.com/{i}") for i in range(3)),
                          tier.fetch("https://y.com/"))
     assert overlap == []
+
+
+CHALLENGE = ('<html><head><title>Just a moment...</title></head><body>'
+             '<script>window._cf_chl_opt={}</script></body></html>')
+GOOD = "<html><body>" + "hi " * 200 + "</body></html>"
+
+
+def scripted(*pages):
+    calls = []
+    def fake(url, **kw):
+        calls.append(kw)
+        status, html = pages[len(calls) - 1]
+        return FakeResp(status, html)
+    return fake, calls
+
+
+@pytest.mark.asyncio
+async def test_tier1_retries_without_proxy_when_challenge_fails_through_it(tmp_path):
+    fake, calls = scripted((403, CHALLENGE), (200, GOOD))
+    tier = StealthTier(fetch_fn=fake, proxy_pool=ProxyPool(["http://p1#de"]),
+                       profile_dir=str(tmp_path))
+    r = await tier.fetch("https://x.com")
+    assert r.ok and r.meta["proxy"] == "skipped after challenge"
+    assert calls[0]["proxy"] == "http://p1"
+    assert "proxy" not in calls[1] and "locale" not in calls[1] and "timezone_id" not in calls[1]
+    assert calls[1]["user_data_dir"] == calls[0]["user_data_dir"]
+
+
+@pytest.mark.asyncio
+async def test_tier1_without_proxy_does_not_retry_challenge():
+    fake, calls = scripted((403, CHALLENGE), (200, GOOD))
+    with pytest.raises(BlockedError):
+        await StealthTier(fetch_fn=fake).fetch("https://x.com")
+    assert len(calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_tier1_direct_retry_that_also_fails_raises_challenge():
+    fake, calls = scripted((403, CHALLENGE), (403, CHALLENGE))
+    with pytest.raises(BlockedError) as e:
+        await StealthTier(fetch_fn=fake, proxy_pool=ProxyPool(["http://p1"])).fetch("https://x.com")
+    assert len(calls) == 2 and e.value.verdict.value == "challenge"
