@@ -1,3 +1,5 @@
+import pytest
+from scraper.config import Settings
 import json
 from scraper.cli import render_output, _build_extract_schema, main
 from scraper.result import ScrapeResult
@@ -116,3 +118,23 @@ def test_cli_prints_trace_on_failure(monkeypatch, capsys):
     assert rc == 1
     assert "tier 0: challenge - Cloudflare challenge page (1.2s)" in err
     assert "tier 1: blocked - HTTP 403 (14.0s)" in err
+
+
+def test_discover_prints_one_url_per_line(monkeypatch, capsys):
+    async def fake_discover(site, limit=1000):
+        assert site == "x.com" and limit == 5
+        return ["https://x.com/a", "https://x.com/b"]
+    monkeypatch.setattr("scraper.ops.discover.discover", fake_discover)
+    assert main(["--discover", "x.com", "--limit", "5"], settings=Settings(_env_file=None)) == 0
+    assert capsys.readouterr().out == "https://x.com/a\nhttps://x.com/b\n"
+
+
+def test_wayback_flag_turns_on_the_fallback(monkeypatch):
+    seen = {}
+    def fake_build(settings):
+        seen["wayback"] = settings.wayback
+        raise SystemExit(0)
+    monkeypatch.setattr("scraper.cli.build_orchestrator", fake_build)
+    with pytest.raises(SystemExit):
+        main(["https://x.com", "--wayback"], settings=Settings(_env_file=None))
+    assert seen["wayback"] is True

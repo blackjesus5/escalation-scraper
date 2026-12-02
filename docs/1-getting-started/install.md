@@ -6,7 +6,7 @@ Everything in sections 1–4 is **free, open-source software**. Section 5 instal
 
 | What | Cost | Needed for |
 |---|---|---|
-| Python, curl_cffi, Scrapling, Patchright, Playwright, Crawlee | Free | Tiers 0, 1, 2 |
+| Python, curl_cffi, Scrapling, Patchright, Google Chrome | Free | Tiers 0, 1, 2 |
 | Chromium browser (downloaded by Playwright) | Free | Tiers 1, 2 |
 | Google Chrome | Free | Optional: `real_chrome` engine (v3 design) |
 | browser-use-sdk, firecrawl-py | Free libraries, **paid services** | Tiers 3, 4 |
@@ -57,25 +57,21 @@ python -m pip install --upgrade pip setuptools wheel
 # Scraper + its free dependencies:
 #   scrapling[fetchers]  -> tier 0 (curl_cffi) and tier 1 (Patchright stealth Chromium)
 #   markitdown[pdf]      -> HTML/PDF/DOCX to Markdown
-#   crawlee[playwright]  -> tier 2
 #   pytest               -> tests
 pip install -e ".[browser,dev]"
 
 # Browsers and system dependencies for Scrapling's fetchers
 scrapling install
 
-# Chromium for Playwright / Crawlee (tier 2)
-python -m playwright install chromium
-
 # Only if tier 1 later reports a missing browser for Patchright:
 python -m patchright install chromium
 ```
 
-What gets installed (versions as of 2026-11-16): `curl_cffi` 0.15.0, `scrapling` 0.4.10, `patchright` 1.61.1, `playwright` 1.61.0, `crawlee` 1.8.1.
+What gets installed (versions as of 2026-11-16): `curl_cffi` 0.15.0, `scrapling` 0.4.10, `patchright` 1.61.1, `playwright` 1.61.0.
 
-## 4. Optional: real Google Chrome
+## 4. Google Chrome (tier 2)
 
-Needed only for the planned v3 change that makes tier 2 a real installed Chrome (`real_chrome=True`).
+Tier 2 drives your installed Google Chrome (`real_chrome=True`). Without it, tier 2 fails with an `error` step and the ladder moves on.
 
 ```bash
 brew install --cask google-chrome

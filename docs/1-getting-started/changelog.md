@@ -12,7 +12,7 @@ Added:
 Changed:
 - Teaching course: definitions cross-checked against Wikipedia; corrected Cloudflare, Docker (containers share the host kernel), residential proxy (sourcing), XHR interception (also fetch) and hiQ v. LinkedIn (later breach-of-contract ruling and settlement)
 
-## v3: layer-aware ladder (in progress: phases 1–4 and 6 of 6 built)
+## v3: layer-aware ladder (all 6 phases built)
 
 Design and build plan: [`docs/2-versions/v3-layer-aware-ladder/`](../2-versions/v3-layer-aware-ladder/).
 
@@ -49,6 +49,21 @@ Changed:
 - `scraper/tiers/tier3_agent.py`, `tier4_api.py`: `cost_usd` (tier 3 at its $0.50 cap; tier 4 not counted)
 - `scraper/config.py`: `SCRAPER_MAX_SPEND_USD` (default 2.0)
 - tests: 155 → 171
+
+Phase 5, Chrome, XHR and discovery (branch `feat/v3-phase5`):
+
+Added:
+- `scraper/ops/discover.py`: `--discover SITE` prints page URLs from robots.txt `Sitemap:` lines, `/sitemap.xml`, `/sitemap_index.xml` (indexes and `.gz` followed) and `/feed/`, `/rss`, `/atom.xml`; same site only; `--limit` (default 1000)
+- `--wayback` / `SCRAPER_WAYBACK`: when every tier fails, the Internet Archive's latest snapshot (`meta.source = "wayback"`, `meta.timestamp`, tier `-1`)
+
+Changed:
+- `scraper/tiers/tier2_browser.py`: tier 2 is Scrapling with the installed Google Chrome (`real_chrome=True`) instead of Crawlee's Playwright Chromium; it shares tier 1's proxy, profile (own `chrome/` folder), solver and direct-retry code. Not available in Docker (no Chrome in the image)
+- `SCRAPER_CAPTURE_XHR=true`: browser tiers keep the page's JSON XHR/fetch responses in `meta.xhr` (max 20, under 1 MB each)
+- `scraper/tiers/tier1_stealth.py`: also retries without the proxy when the proxied fetch throws (a Cloudflare solve through a proxy left the page mid-navigation)
+- `pyproject.toml`: Crawlee removed
+- tests: 202 → 222
+
+Not built: automatic discovery inside `--crawl` (pipe `--discover` into `--crawl -` instead); using feed text directly as results.
 
 Phase 6, benchmark (branch `feat/v3-phase6`):
 

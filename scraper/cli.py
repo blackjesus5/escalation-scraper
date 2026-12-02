@@ -160,10 +160,25 @@ def main(argv=None, settings: Settings | None = None) -> int:
                    help="With --crawl: max URLs fetched at once (default from config).")
     p.add_argument("--rate", type=float, metavar="SECONDS",
                    help="With --crawl: min seconds between requests to one domain.")
+    p.add_argument("--discover", metavar="SITE",
+                   help="Print a site's page URLs from its sitemaps and feeds, one per "
+                        "line (pipe into --crawl -). Does not scrape.")
+    p.add_argument("--limit", type=int, default=1000, metavar="N",
+                   help="With --discover: max URLs (default 1000).")
+    p.add_argument("--wayback", action="store_true",
+                   help="If every tier fails, use the Internet Archive's latest snapshot.")
     args = p.parse_args(argv)
 
     if settings is None:
         settings = Settings()
+    if args.wayback:
+        settings = settings.model_copy(update={"wayback": True})
+
+    if args.discover:
+        from scraper.ops import discover as disc
+        for u in asyncio.run(disc.discover(args.discover, limit=args.limit)):
+            print(u)
+        return 0
 
     if args.crawl:
         return _run_crawl(args.crawl, settings, args)
