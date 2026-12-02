@@ -12,7 +12,7 @@ Added:
 Changed:
 - Teaching course: definitions cross-checked against Wikipedia; corrected Cloudflare, Docker (containers share the host kernel), residential proxy (sourcing), XHR interception (also fetch) and hiQ v. LinkedIn (later breach-of-contract ruling and settlement)
 
-## v3: layer-aware ladder (all 6 phases built)
+## v3.0: layer-aware ladder (2026-12-02, tag `v3.0`)
 
 Design and build plan: [`docs/2-versions/v3-layer-aware-ladder/`](../2-versions/v3-layer-aware-ladder/).
 
