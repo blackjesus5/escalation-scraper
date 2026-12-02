@@ -4,7 +4,8 @@
 
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Tests: 222 passing](https://img.shields.io/badge/tests-222%20passing-brightgreen)](tests/)
+[![Tests: 262 passing](https://img.shields.io/badge/tests-262%20passing-brightgreen)](tests/)
+[![Agent Skill](https://img.shields.io/badge/Agent%20Skill-SKILL.md-8a63d2)](skills/escalation-scraper/)
 [![Benchmark: 12/12](https://img.shields.io/badge/benchmark-12%2F12%20pages-brightgreen)](bench/results/)
 [![Version 3.0](https://img.shields.io/badge/version-3.0-blue)](CHANGELOG.md)
 
@@ -27,7 +28,7 @@ $ python -m scraper https://quotes.toscrape.com/js/ --format json
 
 Use it to read pages into an LLM or a RAG pipeline, collect data from many pages, or archive content as Markdown. Tiers 0 to 2 are free and need no API keys.
 
-**Contents:** [Quick start](#quick-start) · [Use it with your AI assistant](#use-it-with-your-ai-assistant) · [How it works](#how-it-works) · [Usage](#usage) · [Options and settings](#options-and-settings) · [Benchmark](#benchmark) · [Progress](#progress) · [Project structure](#project-structure) · [Responsible use](#responsible-use)
+**Contents:** [Quick start](#quick-start) · [Use it with your AI assistant](#use-it-with-your-ai-assistant) · [Use it as an AI skill](#use-it-as-an-ai-skill) · [How it works](#how-it-works) · [Usage](#usage) · [Options and settings](#options-and-settings) · [Benchmark](#benchmark) · [Progress](#progress) · [Project structure](#project-structure) · [Responsible use](#responsible-use)
 
 ## Quick start
 
@@ -42,7 +43,7 @@ scrapling install                                       # downloads the stealth 
 python -m scraper https://example.com                   # prints the page as Markdown
 ```
 
-Check that everything works: `python -m pytest -q` runs 222 tests offline in about 5 seconds.
+Check that everything works: `python -m pytest -q` runs about 260 tests offline in about 5 seconds.
 
 **With Docker instead** (nothing to install except Docker; output lands in `./data`):
 
@@ -66,6 +67,19 @@ Afterwards, explain in two sentences how I use it on my own URLs.
 ```
 
 Then ask for what you need in plain words, for example *"scrape these 50 product pages into one folder of Markdown files"* or *"list every article on example.com and save them as Markdown"*. In Claude Code, the repository also ships a `/scrape` command.
+
+## Use it as an AI skill
+
+If you only want your AI assistant to be able to read web pages, you don't need the whole repository. [`skills/escalation-scraper/`](skills/escalation-scraper/) is a self-contained [Agent Skill](https://agentskills.io): a `SKILL.md` that tells the assistant when and how to use it, and one Python script with the core of the scraper. It covers tier 0 (Chrome's network fingerprint and the page's embedded data), tier 1 (stealth browser with the Cloudflare solver), the verdict gate, rate-limit waits, and PDF and Office conversion. It needs two packages; the browser is optional.
+
+| Where | How to install |
+|---|---|
+| Claude Code | Copy the folder: `cp -r skills/escalation-scraper ~/.claude/skills/` (or into a project's `.claude/skills/`) |
+| Claude apps (claude.ai, desktop) | Zip the `escalation-scraper` folder and upload it under Settings → Capabilities → Skills |
+| Other agents that read `SKILL.md` | Put the folder where the agent loads skills from |
+| Any terminal | `pip install curl_cffi "markitdown[pdf]"`, then `python skills/escalation-scraper/scripts/scrape.py URL` |
+
+For a skill, the full tool's crawl mode, sticky proxies, saved browser profiles, discovery and Wayback fallback stay in the repository; the skill links to it.
 
 ## How it works
 
@@ -253,7 +267,8 @@ escalation-scraper/
 ├── scraper/              the code (about 1,700 lines of Python)
 │   ├── tiers/            one file per tier
 │   └── ops/              proxies, robots.txt, rate limits, retries, discovery
-├── tests/                222 offline tests; fixtures/ holds real saved pages
+├── skills/               escalation-scraper: the portable Agent Skill version
+├── tests/                262 offline tests; fixtures/ holds real saved pages
 ├── bench/                benchmark targets and results
 ├── docs/
 │   ├── 1-getting-started/      overview, install, Docker, sharing, full changelog

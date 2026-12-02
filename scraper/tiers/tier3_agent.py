@@ -64,7 +64,10 @@ class AgentTier:
         return result.output
 
     async def fetch(self, url: str, task: str = DEFAULT_TASK, schema=None) -> ScrapeResult:
-        from browser_use_sdk import BrowserUseError
+        try:
+            from browser_use_sdk import BrowserUseError
+        except ImportError:          # optional "agent" extra not installed
+            BrowserUseError = ()     # an empty tuple catches nothing
         try:
             if self._run_fn is not None:
                 out = self._run_fn(url, task, schema)

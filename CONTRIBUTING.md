@@ -6,6 +6,7 @@ Thanks for helping. Issues and pull requests are welcome.
 2. Make a branch. Write a test first; tests must run offline (use the fake fetchers in `tests/`).
 3. Keep the change small. Say in the commit message why it is needed.
 4. If the change affects real sites, run `python -m scraper.bench` and include the table in the pull request.
+5. If you change the verdict rules in `scraper/gate.py` or `scraper/detect.py`, make the same change in the standalone skill, `skills/escalation-scraper/scripts/scrape.py`. `tests/test_skill.py` fails until both agree.
 
 Good first contributions:
 

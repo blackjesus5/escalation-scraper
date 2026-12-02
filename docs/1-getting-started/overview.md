@@ -44,9 +44,10 @@ markitdown → Markdown (PDF, DOCX, XLSX are converted too) · every attempt rec
 | Output | `scraper/parse.py` | Markdown via markitdown; embedded framework data (`__NEXT_DATA__` …); free CSS-selector field extraction via Scrapling. |
 | Settings | `scraper/config.py` | `SCRAPER_*` environment variables or `.env`. |
 | CLI | `scraper/cli.py` | `python -m scraper URL`, `--crawl urls.txt`, `--discover`, `--wayback`, `--css`, `--extract`, `--format json`. |
-| Claude Code skill | `.claude/skills/scrape/SKILL.md` | Lets Claude Code call the scraper as `/scrape`. |
+| Claude Code skill | `.claude/skills/scrape/SKILL.md` | Lets Claude Code call the scraper as `/scrape` inside this repository. |
+| Portable skill | `skills/escalation-scraper/` | The core of the scraper as a standalone Agent Skill for any assistant; tested against the package's gate in `tests/test_skill.py`. |
 
-About 1,700 lines of Python and 222 offline tests (`python -m pytest -q`).
+About 1,700 lines of Python and 262 offline tests (`python -m pytest -q`).
 
 ### Quick start
 
@@ -72,6 +73,7 @@ Scraper/
   tests/                             offline tests, mirroring scraper/; fixtures/ = real saved pages
   bench/                             benchmark targets and results
   .claude/                           Claude Code /scrape skill and local preview config
+  skills/escalation-scraper/         portable Agent Skill: SKILL.md + one standalone script
   docs/
     README.md                        index of all documents
     1-getting-started/
