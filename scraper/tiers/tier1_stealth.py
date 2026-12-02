@@ -79,15 +79,24 @@ class StealthTier:
             lock = self._profile_locks.setdefault(site, asyncio.Lock())
         meta = {}
         async with lock:
-            resp = await self._call(fetch_fn, url, ident)
             # A free datacenter proxy can fail a challenge that passes from our own
-            # IP (measured), so a browser tier tries once more without the proxy.
-            if self.direct_on_challenge and "proxy" in ident and classify(
+            # IP (measured: either a challenge verdict or the solve leaving the page
+            # mid-navigation), so a browser tier tries once more without the proxy.
+            fallback = self.direct_on_challenge and "proxy" in ident
+            try:
+                resp = await self._call(fetch_fn, url, ident)
+                failed = fallback and classify(
                     getattr(resp, "status", 200),
-                    getattr(resp, "html_content", "") or "")[0] is Verdict.CHALLENGE:
-                direct = {k: v for k, v in ident.items() if k == "user_data_dir"}
+                    getattr(resp, "html_content", "") or "")[0] is Verdict.CHALLENGE
+                why_direct = "challenge"
+            except Exception:
+                if not fallback:
+                    raise
+                failed, why_direct = True, "error"
+            if failed:
+                direct = {k: v for k, v in ident.items() if k not in ("proxy", "locale", "timezone_id")}
                 resp = await self._call(fetch_fn, url, direct)
-                meta["proxy"] = "skipped after challenge"
+                meta["proxy"] = f"skipped after {why_direct}"
         html = getattr(resp, "html_content", "") or ""
         status = getattr(resp, "status", 200)
         headers = getattr(resp, "headers", None) or {}

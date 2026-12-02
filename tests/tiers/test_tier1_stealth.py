@@ -178,3 +178,24 @@ async def test_tier1_direct_retry_that_also_fails_raises_challenge():
     with pytest.raises(BlockedError) as e:
         await StealthTier(fetch_fn=fake, proxy_pool=ProxyPool(["http://p1"])).fetch("https://x.com")
     assert len(calls) == 2 and e.value.verdict.value == "challenge"
+
+
+@pytest.mark.asyncio
+async def test_tier1_retries_without_proxy_when_proxied_fetch_raises():
+    calls = []
+    def fake(url, **kw):
+        calls.append(kw)
+        if "proxy" in kw:
+            raise RuntimeError("Page.content: Unable to retrieve content because the page is navigating")
+        return FakeResp(200, GOOD)
+    r = await StealthTier(fetch_fn=fake, proxy_pool=ProxyPool(["http://p1"])).fetch("https://x.com")
+    assert r.ok and r.meta["proxy"] == "skipped after error"
+    assert len(calls) == 2
+
+
+@pytest.mark.asyncio
+async def test_tier1_error_without_proxy_still_raises():
+    def fake(url, **kw):
+        raise RuntimeError("boom")
+    with pytest.raises(RuntimeError):
+        await StealthTier(fetch_fn=fake).fetch("https://x.com")
