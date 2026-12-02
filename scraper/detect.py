@@ -21,6 +21,12 @@ WEAK_MARKER_MAX_TEXT = 1500
 BINARY_TYPES = ("application/pdf", "application/msword",
                 "application/vnd.openxmlformats", "application/vnd.ms-")
 BINARY_EXTS = (".pdf", ".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx")
+# Visible text on a short page that only means something to a client that did NOT
+# run JavaScript (tier 0). Browser-rendered pages may keep the notice next to the
+# real content, so browser tiers ignore these.
+JS_REQUIRED_MARKERS = ("enable javascript", "javascript is required", "requires javascript",
+                       "javascript is disabled", "javascript must be enabled",
+                       "turn on javascript")
 MIN_BODY_CHARS = 100  # visible chars; real tiny pages (example.com ~170) pass, JS shells score ~0
 
 _NON_VISIBLE = re.compile(r"<(script|style|noscript|template)\b.*?</\1\s*>", re.S | re.I)

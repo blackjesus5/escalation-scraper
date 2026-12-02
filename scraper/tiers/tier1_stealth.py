@@ -17,6 +17,7 @@ class StealthTier:
 
     tier = 1
     direct_on_challenge = True   # retry once without the proxy if a challenge fails through it
+    runs_js = True               # a browser: "enable JavaScript" notices are not a shell sign
 
     def __init__(self, fetch_fn=None, convert_bytes_fn=None, proxy_pool=None,
                  profile_dir=None):
@@ -106,7 +107,7 @@ class StealthTier:
             return ScrapeResult(url=url, markdown="", tier=self.tier,
                                 status=status, meta={"binary": True, "content_type": ct})
 
-        verdict, why = classify(status, html)
+        verdict, why = classify(status, html, ran_js=self.runs_js)
         if verdict is Verdict.INCOMPLETE:
             rescued = self._on_incomplete(url, status, html)
             if rescued is not None:

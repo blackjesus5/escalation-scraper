@@ -81,3 +81,21 @@ async def test_tier0_does_not_retry_challenge_without_proxy():
     with pytest.raises(BlockedError):
         await HttpTier(fetch_fn=fake, proxy_pool=ProxyPool(["http://p1"])).fetch("https://x.com")
     assert len(calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_tier0_escalates_short_page_that_asks_for_javascript():
+    html = ("<html><body><header>" + "Menu item " * 12 + "</header>"
+            "<p>Enable JavaScript to see products</p></body></html>")
+    with pytest.raises(BlockedError) as e:
+        await HttpTier(fetch_fn=lambda url: FakeResp(200, html)).fetch("https://x.com")
+    assert e.value.verdict.value == "incomplete"
+
+
+@pytest.mark.asyncio
+async def test_tier1_accepts_same_page_after_rendering():
+    from scraper.tiers.tier1_stealth import StealthTier
+    html = ("<html><body><header>" + "Menu item " * 12 + "</header>"
+            "<p>Enable JavaScript to see products</p></body></html>")
+    r = await StealthTier(fetch_fn=lambda url: FakeResp(200, html)).fetch("https://x.com")
+    assert r.ok

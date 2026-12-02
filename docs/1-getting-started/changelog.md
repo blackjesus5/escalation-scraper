@@ -59,6 +59,7 @@ Added:
 Changed:
 - `scraper/orchestrator.py`: a tier's leftover network error (e.g. a curl timeout through a dead proxy) is an `error` step and the ladder moves on, instead of crashing the scrape or crawl
 - tests: 181 → 194 (+1 expected failure)
+- `scraper/gate.py`: tier 0 now treats a short page that visibly asks for JavaScript as incomplete, fixing the gate miss above (browser tiers ignore the notice, since rendered pages can keep it next to the content); tests: 202, no expected failures
 
 Not built: a rate-limit target (no public page rate-limits on demand) and the design's "gate false positive" count (failed attempts keep no HTML); "wrong page" measures the opposite mistake instead.
 
