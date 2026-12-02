@@ -12,14 +12,14 @@ Scraper/
   pyproject.toml, .gitignore         Python package setup
   Dockerfile, docker-compose.yml     run it in a container (see docs/1-getting-started/docker.md)
   .env.example                       template for optional settings and API keys
-  scraper/                           the code, current version (v2.2)
+  scraper/                           the code, current version (v3.0)
     tiers/                           one file per fetch tier (0 HTTP … 4 Firecrawl)
     ops/                             crawl helpers: robots.txt, rate limit, proxies, retry
   tests/                             offline tests, mirroring scraper/
   .claude/                           Claude Code /scrape skill
   docs/
     1-getting-started/               overview, install (native and Docker), sharing, changelog
-    2-versions/                      one folder per version: v1, v2 (crawl mode), v2.2 (current), v3 (planned)
+    2-versions/                      one folder per version: v1, v2 (crawl mode), v2.2, v3 (current)
     3-cloudflare-research/           summaries of 10 sources on scraping Cloudflare sites + analysis of this scraper
     4-teaching-tools/                offline course and visual map (open the .html files in a browser)
   ui-design-research/                UI design reference library collected with the scraper (separate use)
@@ -33,7 +33,7 @@ Scraper/
 | [`docs/4-teaching-tools/`](docs/4-teaching-tools/) | [`cloudflare-scraping-course.html`](docs/4-teaching-tools/cloudflare-scraping-course.html) |
 | [`ui-design-research/`](ui-design-research/) | [`README.md`](ui-design-research/README.md), then [`learnings.md`](ui-design-research/learnings.md) |
 
-Each version is tagged in git (`v1.0`, `v2.0`, `v2.1`, `v2.2`); `git switch --detach v1.0` shows the code as it was.
+Each version is tagged in git (`v1.0`, `v2.0`, `v2.1`, `v2.2`, `v3.0`); `git switch --detach v1.0` shows the code as it was.
 
 ## Architecture
 

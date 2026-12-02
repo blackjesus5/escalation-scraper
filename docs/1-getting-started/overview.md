@@ -62,7 +62,7 @@ Scraper/
   README.md                          front page: what it is, options, configuration
   pyproject.toml, .gitignore         Python package setup
   Dockerfile, docker-compose.yml     container setup; .env.example for settings
-  scraper/                           the code, current version (v2.2)
+  scraper/                           the code, current version (v3.0)
   tests/                             offline tests, mirroring scraper/
   .claude/                           Claude Code /scrape skill and local preview config
   docs/
@@ -83,7 +83,7 @@ Scraper/
   ui-design-research/                UI design reference library collected with the scraper (separate use)
 ```
 
-The code is one codebase that changes with each version; each version has a git tag (`v1.0`, `v2.0`, `v2.1`, `v2.2`), and `git switch --detach <tag>` shows the code exactly as it was.
+The code is one codebase that changes with each version; each version has a git tag (`v1.0`, `v2.0`, `v2.1`, `v2.2`, `v3.0`), and `git switch --detach <tag>` shows the code exactly as it was.
 
 Not in git: `.env` (your keys), `.scraper_memory.json` (learned tiers), `storage/` and `.projectatlas/` (generated tool data), `.venv/`.
 
