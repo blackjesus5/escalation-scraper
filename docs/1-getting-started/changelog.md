@@ -12,7 +12,7 @@ Added:
 Changed:
 - Teaching course: definitions cross-checked against Wikipedia; corrected Cloudflare, Docker (containers share the host kernel), residential proxy (sourcing), XHR interception (also fetch) and hiQ v. LinkedIn (later breach-of-contract ruling and settlement)
 
-## v3: layer-aware ladder (in progress: phases 1–4 of 6 built)
+## v3: layer-aware ladder (in progress: phases 1–4 and 6 of 6 built)
 
 Design and build plan: [`docs/2-versions/v3-layer-aware-ladder/`](../2-versions/v3-layer-aware-ladder/).
 
@@ -49,6 +49,18 @@ Changed:
 - `scraper/tiers/tier3_agent.py`, `tier4_api.py`: `cost_usd` (tier 3 at its $0.50 cap; tier 4 not counted)
 - `scraper/config.py`: `SCRAPER_MAX_SPEND_USD` (default 2.0)
 - tests: 155 → 171
+
+Phase 6, benchmark (branch `feat/v3-phase6`):
+
+Added:
+- `scraper/bench.py`, `bench/targets.csv`: `python -m scraper.bench` measures success per category; first run in `bench/results/2026-12-02.md` (10 of 12, free tiers)
+- `tests/fixtures/`, `tests/test_gate_fixtures.py`: the gate tested on real saved pages; one known miss (scrapingcourse.com's JavaScript product page passes as ok at tier 0) is a strict expected failure
+
+Changed:
+- `scraper/orchestrator.py`: a tier's leftover network error (e.g. a curl timeout through a dead proxy) is an `error` step and the ladder moves on, instead of crashing the scrape or crawl
+- tests: 181 → 194 (+1 expected failure)
+
+Not built: a rate-limit target (no public page rate-limits on demand) and the design's "gate false positive" count (failed attempts keep no HTML); "wrong page" measures the opposite mistake instead.
 
 Phase 4, browser profiles (branch `feat/v3-phase4`):
 
