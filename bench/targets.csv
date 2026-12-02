@@ -1,6 +1,6 @@
 url,category,must_contain
 # static: plain HTML, tier 0 should win
-https://example.com,static,Example Domain
+https://example.com,static,documentation examples
 https://quotes.toscrape.com/,static,Albert Einstein
 https://books.toscrape.com/,static,A Light in the Attic
 # spa: content rendered by JavaScript; tier 0 sees a shell
