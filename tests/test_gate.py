@@ -104,3 +104,28 @@ def test_header_is_case_insensitive():
     assert header({"Retry-After": "5"}, "retry-after") == "5"
     assert header({}, "retry-after") is None
     assert header(None, "retry-after") is None
+
+
+def _page(body):
+    return f"<html><body><header>Shop Home About Contact</header>{body}</body></html>"
+
+
+def test_short_page_asking_for_javascript_is_incomplete_without_js():
+    html = _page("<main><h1>Products</h1><p>Please enable JavaScript to see products. "
+                 + "Store hours and shipping info here. " * 3 + "</p></main>")
+    assert classify(200, html, ran_js=False)[0] is Verdict.INCOMPLETE
+
+
+def test_browser_tier_ignores_the_javascript_phrase():
+    html = _page("<p>Please enable JavaScript to see products.</p>" + "<p>Hoodie $29</p>" * 10)
+    assert classify(200, html)[0] is Verdict.OK                    # ran_js defaults to True
+
+
+def test_long_page_mentioning_javascript_is_ok_without_js():
+    html = _page("<p>" + "An article on why sites ask you to enable JavaScript. " * 40 + "</p>")
+    assert classify(200, html, ran_js=False)[0] is Verdict.OK
+
+
+def test_noscript_notice_alone_still_counts_as_empty():
+    html = "<html><body><noscript>You need to enable JavaScript to run this app.</noscript><div id=root></div></body></html>"
+    assert classify(200, html, ran_js=False)[0] is Verdict.INCOMPLETE

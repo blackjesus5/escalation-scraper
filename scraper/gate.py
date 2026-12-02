@@ -5,8 +5,8 @@ from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from enum import Enum
 
-from scraper.detect import (BLOCK_STATUSES, CHALLENGE_MARKERS, MIN_BODY_CHARS,
-                            WEAK_MARKER_MAX_TEXT, WEAK_MARKERS, visible_text)
+from scraper.detect import (BLOCK_STATUSES, CHALLENGE_MARKERS, JS_REQUIRED_MARKERS,
+                            MIN_BODY_CHARS, WEAK_MARKER_MAX_TEXT, WEAK_MARKERS, visible_text)
 
 
 class Verdict(str, Enum):
@@ -62,7 +62,9 @@ def parse_retry_after(value, now: datetime | None = None) -> float | None:
     return max(0.0, min(seconds, MAX_RETRY_AFTER_S))
 
 
-def classify(status: int, html: str) -> tuple[Verdict, str]:
+def classify(status: int, html: str, ran_js: bool = True) -> tuple[Verdict, str]:
+    """ran_js=False for tier 0 (no browser): a short page that asks for JavaScript
+    is then an unrendered shell, even when its header/footer pass the length check."""
     low = html.lower()
     text = visible_text(html).lower()
     # Only trust a 1xxx code on an error status or a short page: long articles
@@ -81,6 +83,10 @@ def classify(status: int, html: str) -> tuple[Verdict, str]:
     if len(text) < MIN_BODY_CHARS:
         return Verdict.INCOMPLETE, f"only {len(text)} visible characters"
     if len(text) < WEAK_MARKER_MAX_TEXT:
+        if not ran_js:
+            for marker in JS_REQUIRED_MARKERS:
+                if marker in text:
+                    return Verdict.INCOMPLETE, f"short page asking to '{marker}'"
         for marker in WEAK_MARKERS:
             if marker in text:
                 return Verdict.CHALLENGE, f"short page mentioning '{marker}'"

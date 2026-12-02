@@ -12,6 +12,7 @@ class HttpTier(StealthTier):
 
     tier = 0
     direct_on_challenge = False   # can't solve challenges at all; escalate instead
+    runs_js = False               # plain HTTP: a page asking for JavaScript is a shell
 
     @staticmethod
     def _fetch_kwargs(proxy=None, locale=None, timezone_id=None) -> dict:
