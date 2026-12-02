@@ -36,9 +36,10 @@ git --version
 
 ## 2. Project folder and virtual environment
 
-The project has no remote repository; it lives in `escalation-scraper`.
+Get the code from GitHub and go into the folder:
 
 ```bash
+git clone https://github.com/blackjesus5/escalation-scraper.git
 cd escalation-scraper
 
 # Create an isolated Python environment for this project (once)

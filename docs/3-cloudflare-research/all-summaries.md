@@ -1807,7 +1807,7 @@ curl -X POST https://api.webclaw.io/v1/scrape \
 
 ## Analysis: the local Scraper compared with the methods above
 
-- **Subject:** `this repository` (escalation-scraper v0.1.0, about 570 lines of Python, all 88 tests passing)
+- **Subject:** this repository (escalation-scraper v0.1.0, about 570 lines of Python, all 88 tests passing)
 - **Analysed:** 2026-11-16
 
 ### How it works today

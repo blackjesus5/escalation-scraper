@@ -1,13 +1,27 @@
 [project]
 name = "escalation-scraper"
-version = "0.1.0"
+version = "3.0.0"
+description = "Python web scraper that turns any URL into clean Markdown or JSON: cheapest fetch first, a stealth browser and Cloudflare challenge solver only when a site refuses."
+readme = "README.md"
+license = "MIT"
 requires-python = ">=3.11"
+keywords = ["web-scraping", "web-scraper", "cloudflare", "anti-bot", "scrapling", "curl-cffi",
+            "headless-browser", "markdown", "llm", "crawler", "turnstile", "data-extraction"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Internet :: WWW/HTTP :: Indexing/Search",
+]
 dependencies = [
     "scrapling[fetchers]>=0.4",
     "markitdown[pdf]>=0.1",
     "pydantic>=2.12",
     "pydantic-settings>=2.14",
 ]
+
+[project.urls]
+Homepage = "https://github.com/blackjesus5/escalation-scraper"
+Changelog = "https://github.com/blackjesus5/escalation-scraper/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 browser = ["playwright>=1.61"]
@@ -17,3 +31,6 @@ dev = ["pytest>=8", "pytest-asyncio>=1.0"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+
+[tool.setuptools.packages.find]
+include = ["scraper*"]

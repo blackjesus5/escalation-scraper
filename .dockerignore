@@ -12,6 +12,5 @@ storage
 data
 docs
 tests
-ui-design-research
 .scraper_memory.json
 .DS_Store
