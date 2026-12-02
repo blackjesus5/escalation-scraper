@@ -1,4 +1,4 @@
-# v2.2: Cloudflare fixes (built 2026-11-16, tag `v2.2`, current version)
+# v2.2: Cloudflare fixes (built 2026-11-16, tag `v2.2`)
 
 Built from the findings of the [Cloudflare research](../../3-cloudflare-research/), specifically the [analysis of this scraper](../../3-cloudflare-research/analysis-of-this-scraper.md).
 

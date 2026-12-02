@@ -88,7 +88,7 @@ async def test_tier4_reads_status_from_metadata():
 
 @pytest.mark.asyncio
 async def test_agent_api_error_becomes_blocked_error_not_a_crash():
-    from browser_use_sdk import BrowserUseError
+    BrowserUseError = pytest.importorskip("browser_use_sdk").BrowserUseError
     def boom(url, task, schema):
         raise BrowserUseError(402, "You need at least $0.10 in credits. Current balance: $0.00")
     with pytest.raises(BlockedError) as e:

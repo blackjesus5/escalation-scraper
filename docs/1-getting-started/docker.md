@@ -6,12 +6,12 @@ The repository includes a `Dockerfile` and `docker-compose.yml`. The image conta
 
 - Docker Desktop (macOS, Windows) or Docker Engine (Linux). Tested on macOS with Apple Silicon (Docker 29.5).
 - About 5 GB of free disk space for the image.
-- Access to this repository (it is private).
+- A copy of this repository (`git clone https://github.com/blackjesus5/escalation-scraper.git`).
 
 ## First run
 
 ```bash
-git clone git@github.com:blackjesus5/escalation-scraper.git
+git clone https://github.com/blackjesus5/escalation-scraper.git
 cd escalation-scraper
 docker compose build                              # once; downloads ~1.5 GB, builds a ~4.9 GB image
 docker compose run --rm scraper https://example.com

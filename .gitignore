@@ -17,3 +17,5 @@ spike/
 .projectatlas/
 storage/
 data/
+
+.claude/settings.local.json

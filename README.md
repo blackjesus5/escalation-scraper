@@ -1,217 +1,304 @@
-# Escalation-Ladder Scraper
+# Escalation Scraper
 
-One scraper, five tiers. Tries the cheapest fetch first, escalates only when blocked.
+**A Python web scraper that turns any URL into clean Markdown or JSON, and gets through Cloudflare and other bot protection by acting like one consistent, real visitor.** It always tries the cheapest way first (a plain HTTP request with Chrome's network fingerprint) and starts a stealth browser, your own Chrome, or a paid service only when a site refuses. When a site refuses, it works out *why* (rate limit, IP ban, challenge page, empty JavaScript shell) and applies the matching fix.
 
-New here? Read [`docs/1-getting-started/overview.md`](docs/1-getting-started/overview.md) first: how it works, the repository map, and what has been built so far. What each version added is in [`docs/1-getting-started/changelog.md`](docs/1-getting-started/changelog.md); all documents, grouped by version, are indexed in [`docs/README.md`](docs/README.md).
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Tests: 262 passing](https://img.shields.io/badge/tests-262%20passing-brightgreen)](tests/)
+[![Agent Skill](https://img.shields.io/badge/Agent%20Skill-SKILL.md-8a63d2)](skills/escalation-scraper/)
+[![Benchmark: 12/12](https://img.shields.io/badge/benchmark-12%2F12%20pages-brightgreen)](bench/results/)
+[![Version 3.0](https://img.shields.io/badge/version-3.0-blue)](CHANGELOG.md)
 
-## Repository structure
-
+```bash
+$ python -m scraper https://quotes.toscrape.com/js/ --format json
+{
+  "url": "https://quotes.toscrape.com/js/",
+  "tier": 1,
+  "status": 200,
+  "markdown": "# Quotes to Scrape\n\n“The world as we have created it is a process of our thinking…” by Albert Einstein …",
+  "meta": {
+    "attempts": [0, 1],
+    "trace": [
+      {"tier": 0, "verdict": "incomplete", "reason": "tier0 incomplete: only 91 visible characters (status=200)", "seconds": 1.1},
+      {"tier": 1, "verdict": "ok", "reason": "", "seconds": 16.8}
+    ]
+  }
+}
 ```
-Scraper/
-  README.md                          this page: what it is, options, configuration
-  pyproject.toml, .gitignore         Python package setup
-  Dockerfile, docker-compose.yml     run it in a container (see docs/1-getting-started/docker.md)
-  .env.example                       template for optional settings and API keys
-  scraper/                           the code, current version (v3.0)
-    tiers/                           one file per fetch tier (0 HTTP … 4 Firecrawl)
-    ops/                             crawl helpers: robots.txt, rate limit, proxies, retry
-  tests/                             offline tests, mirroring scraper/
-  .claude/                           Claude Code /scrape skill
-  docs/
-    1-getting-started/               overview, install (native and Docker), sharing, changelog
-    2-versions/                      one folder per version: v1, v2 (crawl mode), v2.2, v3 (current)
-    3-cloudflare-research/           summaries of 10 sources on scraping Cloudflare sites + analysis of this scraper
-    4-teaching-tools/                offline course and visual map (open the .html files in a browser)
-  ui-design-research/                UI design reference library collected with the scraper (separate use)
+
+Use it to read pages into an LLM or a RAG pipeline, collect data from many pages, or archive content as Markdown. Tiers 0 to 2 are free and need no API keys.
+
+**Contents:** [Quick start](#quick-start) · [Use it with your AI assistant](#use-it-with-your-ai-assistant) · [Use it as an AI skill](#use-it-as-an-ai-skill) · [How it works](#how-it-works) · [Usage](#usage) · [Options and settings](#options-and-settings) · [Benchmark](#benchmark) · [Progress](#progress) · [Project structure](#project-structure) · [Responsible use](#responsible-use)
+
+## Quick start
+
+You need Python 3.11 or newer and Git. Google Chrome is optional (it enables tier 2).
+
+```bash
+git clone https://github.com/blackjesus5/escalation-scraper.git
+cd escalation-scraper
+python3 -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
+pip install -e ".[browser,dev]"
+scrapling install                                       # downloads the stealth browser for tier 1
+python -m scraper https://example.com                   # prints the page as Markdown
 ```
 
-| Folder | Start with |
+Check that everything works: `python -m pytest -q` runs about 260 tests offline in about 5 seconds.
+
+**With Docker instead** (nothing to install except Docker; output lands in `./data`):
+
+```bash
+git clone https://github.com/blackjesus5/escalation-scraper.git && cd escalation-scraper
+docker compose build
+docker compose run --rm scraper https://example.com
+```
+
+Step-by-step guides: [native install](docs/1-getting-started/install.md) · [Docker](docs/1-getting-started/docker.md) · [three ways to share it](docs/1-getting-started/share-with-others.md).
+
+## Use it with your AI assistant
+
+An AI coding assistant (Claude Code, Codex, Cursor, GitHub Copilot, Gemini and others) can install and run the scraper for you. [`AGENTS.md`](AGENTS.md) tells the assistant how to set it up, test it and use it, and what it must not do. Paste this into your assistant:
+
+```text
+Set up the web scraper from https://github.com/blackjesus5/escalation-scraper on this computer.
+Clone it, then follow the "Set it up" steps in its AGENTS.md exactly, and check that the tests pass.
+Then scrape https://example.com with it and show me the Markdown.
+Afterwards, explain in two sentences how I use it on my own URLs.
+```
+
+Then ask for what you need in plain words, for example *"scrape these 50 product pages into one folder of Markdown files"* or *"list every article on example.com and save them as Markdown"*. In Claude Code, the repository also ships a `/scrape` command.
+
+## Use it as an AI skill
+
+If you only want your AI assistant to be able to read web pages, you don't need the whole repository. [`skills/escalation-scraper/`](skills/escalation-scraper/) is a self-contained [Agent Skill](https://agentskills.io): a `SKILL.md` that tells the assistant when and how to use it, and one Python script with the core of the scraper. It covers tier 0 (Chrome's network fingerprint and the page's embedded data), tier 1 (stealth browser with the Cloudflare solver), the verdict gate, rate-limit waits, and PDF and Office conversion. It needs two packages; the browser is optional.
+
+| Where | How to install |
 |---|---|
-| [`docs/1-getting-started/`](docs/1-getting-started/) | [`overview.md`](docs/1-getting-started/overview.md), then [`install.md`](docs/1-getting-started/install.md) or [`docker.md`](docs/1-getting-started/docker.md); to give it to others: [`share-with-others.md`](docs/1-getting-started/share-with-others.md) |
-| [`docs/2-versions/`](docs/2-versions/) | the README in each version folder; v3 has [`design.md`](docs/2-versions/v3-layer-aware-ladder/design.md) and [`build-plan-phases-1-2.md`](docs/2-versions/v3-layer-aware-ladder/build-plan-phases-1-2.md) |
-| [`docs/3-cloudflare-research/`](docs/3-cloudflare-research/) | [`all-summaries.md`](docs/3-cloudflare-research/all-summaries.md) |
-| [`docs/4-teaching-tools/`](docs/4-teaching-tools/) | [`cloudflare-scraping-course.html`](docs/4-teaching-tools/cloudflare-scraping-course.html) |
-| [`ui-design-research/`](ui-design-research/) | [`README.md`](ui-design-research/README.md), then [`learnings.md`](ui-design-research/learnings.md) |
+| Claude Code | Copy the folder: `cp -r skills/escalation-scraper ~/.claude/skills/` (or into a project's `.claude/skills/`) |
+| Claude apps (claude.ai, desktop) | Zip the `escalation-scraper` folder and upload it under Settings → Capabilities → Skills |
+| Other agents that read `SKILL.md` | Put the folder where the agent loads skills from |
+| Any terminal | `pip install curl_cffi "markitdown[pdf]"`, then `python skills/escalation-scraper/scripts/scrape.py URL` |
 
-Each version is tagged in git (`v1.0`, `v2.0`, `v2.1`, `v2.2`, `v3.0`); `git switch --detach v1.0` shows the code as it was.
+For a skill, the full tool's crawl mode, sticky proxies, saved browser profiles, discovery and Wayback fallback stay in the repository; the skill links to it.
 
-## Architecture
+## How it works
 
-For a visual, animated overview of the architecture as of v2.1 (tiers 1–4, before tier 0 was added in v2.2), open [`docs/2-versions/v2-crawl-mode/architecture-pages/architecture-overview-latest.html`](docs/2-versions/v2-crawl-mode/architecture-pages/architecture-overview-latest.html) in a browser. For the current state including tier 0 and the Cloudflare solver, see [`docs/1-getting-started/overview.md`](docs/1-getting-started/overview.md) and the teaching tools in [`docs/4-teaching-tools/`](docs/4-teaching-tools/).
+### The ladder
 
-## Install
+Every URL goes down a ladder of tiers, cheapest first. The first tier that works ends the climb. The scraper remembers which tier worked for each site, so the next visit starts there.
 
-Two ways: a native Python install (below and [`install.md`](docs/1-getting-started/install.md)) or Docker, which needs nothing but Docker:
+```mermaid
+flowchart TD
+    U(["URL"]) --> S{"Start tier<br/>memory or pin"}
+    S --> T0["<b>Tier 0</b> · plain HTTP with Chrome's TLS fingerprint<br/>free · about 3 s"]
+    T0 -->|refused or empty| T1["<b>Tier 1</b> · stealth Chromium + Cloudflare solver<br/>free · about 15 s"]
+    T1 -->|refused| T2["<b>Tier 2</b> · your installed Google Chrome<br/>free · about 30 s"]
+    T2 -->|refused| T3["<b>Tier 3</b> · Browser Use cloud agent<br/>paid · off by default"]
+    T3 -->|refused| T4["<b>Tier 4</b> · Firecrawl API<br/>paid or keyless · off by default"]
+    T4 -->|refused| W["<b>--wayback</b> · Internet Archive copy<br/>optional"]
+    T0 & T1 & T2 & T3 & T4 & W -->|ok| R(["Markdown or JSON<br/>+ meta.trace"])
+```
 
-    docker compose build
-    docker compose run --rm scraper https://example.com      # see docs/1-getting-started/docker.md
+| Tier | How it fetches | What it gets past | Cost |
+|---|---|---|---|
+| 0 | HTTP through [curl_cffi](https://github.com/lexiforest/curl_cffi), impersonating Chrome's TLS and HTTP/2 fingerprint | TLS fingerprinting; reads the data JavaScript sites embed in their HTML | free, ~3 s |
+| 1 | [Scrapling](https://github.com/D4Vinci/Scrapling)'s stealth Chromium (Patchright) with its Cloudflare solver | JavaScript challenges, Turnstile, headless-browser checks | free, ~15 s |
+| 2 | The same, driving your installed Google Chrome | sites that flag the bundled Chromium | free, ~30 s |
+| 3 | [Browser Use](https://browser-use.com) cloud agent | IP reputation (residential IPs), CAPTCHAs, logins | paid, capped |
+| 4 | [Firecrawl](https://firecrawl.dev) API | managed proxies and anti-bot | paid or keyless free tier |
 
-Native install:
+### What happens when a site refuses
 
-Full step-by-step commands (prerequisites, optional tools, checks): see [`docs/1-getting-started/install.md`](docs/1-getting-started/install.md).
+Every response goes through a gate that names the reason for a refusal. Each reason gets its own fix. Moving up a tier is the wrong answer to most of them: it makes a rate limit worse, and an IP ban follows you to every tier that uses the same IP.
 
-    pip install -e ".[browser,dev]"        # free tiers (0, 1, 2)
-    scrapling install                      # browsers for tiers 0-1
-    # tier 2 needs Google Chrome installed (brew install --cask google-chrome)
-    pip install -e ".[browser,agent,api]"  # add paid tiers (3 + 4)
+```mermaid
+flowchart LR
+    R["Response"] --> G{"Gate<br/>scraper/gate.py"}
+    G -->|ok| OK(["Return the page"])
+    G -->|incomplete<br/>empty JS shell| E["Tier 0 reads embedded JSON<br/>else next tier"]
+    G -->|challenge<br/>Just a moment| C["Next tier: a browser solves it<br/>retry once without proxy"]
+    G -->|rate_limited<br/>429, 1015| RL["Wait for Retry-After<br/>retry the same tier"]
+    G -->|blocked_ip<br/>1005 to 1009| IP["Switch proxy once<br/>then paid tiers"]
+    G -->|blocked<br/>403, 1010, 1020| B["Next tier"]
+```
 
-## Configure (optional, for tiers 3–4)
+Every attempt is written to `meta.trace`, so you can see which tier stopped where and why.
 
-Create `.env`:
+### One consistent visitor
 
-    SCRAPER_ENABLE_AGENT=true
-    SCRAPER_BROWSER_USE_API_KEY=bu-...
-    SCRAPER_ENABLE_API=true
-    SCRAPER_FIRECRAWL_API_KEY=fc-...            # optional — omit for keyless free tier
-    SCRAPER_MAX_SPEND_USD=2.0                  # paid cap per run or crawl; each tier 3 attempt counts $0.50
+Bot protection compares many signals and blocks a visitor when they disagree. The scraper keeps them consistent:
 
-Tier 3 (Browser Use Cloud) extras, all optional:
+- **Network fingerprint:** TLS and HTTP/2 match a real Chrome, before any header is sent.
+- **One identity per site:** with proxies, each site always gets the same one, and the browser's language and timezone match the proxy's country.
+- **Saved browser profile per site:** a solved Cloudflare challenge stays solved. Measured: 170 s on the first visit, 5 s on the next.
+- **Polite pace:** in crawl mode it follows robots.txt and Crawl-delay. It sends at most one request per second per site by default, and it waits when a site rate-limits it.
 
-    SCRAPER_AGENT_PROFILE_ID=...               # reuse a logged-in profile for gated sites
-    SCRAPER_AGENT_PROXY_COUNTRY=us             # force residential proxy country
-    SCRAPER_AGENT_WORKSPACE_ID=...             # required if caching scripts
-    SCRAPER_AGENT_CACHE_SCRIPT=true            # replay cached script on repeat runs (cost saver)
+## Usage
 
-Ops / crawl options, all optional:
+```bash
+python -m scraper https://example.com                                # Markdown
+python -m scraper https://example.com --format json                  # JSON with meta.trace
+python -m scraper https://example.com/report.pdf                     # PDF, DOCX, XLSX become Markdown
+python -m scraper https://shop.com/item --css "name=.title,price=.price"  # fields by CSS selector (free)
+python -m scraper https://shop.com/item --extract "name,price,rating"    # fields by AI agent (paid)
 
-    SCRAPER_REPROBE_RATE=0.05                  # fraction of visits that retry the cheap tier (memory downgrade)
-    SCRAPER_PROXIES=http://p1:8080#de,http://p2#us  # sticky proxy per site for tiers 0-1; #cc = country
-    SCRAPER_CRAWL_CONCURRENCY=4                # URLs fetched at once during --crawl
-    SCRAPER_CRAWL_RATE_S=1.0                   # min seconds between requests to one domain
-    SCRAPER_RESPECT_CRAWL_DELAY=true           # honor robots.txt Crawl-delay when larger than the rate
-    SCRAPER_RETRY_ATTEMPTS=3                   # tries per tier on transient network errors (1 = no retry)
-    SCRAPER_PINS=reddit.com=1,uxdesign.cc=1    # start these sites at tier 1 (full JS content)
-    SCRAPER_PROFILE_DIR=storage/profiles       # browser profile per site (keeps Cloudflare cookies); empty = off
-    SCRAPER_CAPTURE_XHR=false                  # true: browser tiers save the page's JSON requests in meta.xhr
-    SCRAPER_RATE_LIMIT_RETRIES=2               # waits on 429/1015 before escalating
-    SCRAPER_RATE_LIMIT_WAIT_S=5                # first wait when no Retry-After is sent
+python -m scraper --crawl urls.txt                                   # many URLs → JSON lines
+python -m scraper --crawl urls.txt --out results/ --resume           # one .md per page, resumable
+python -m scraper --discover example.com > urls.txt                  # a site's pages from sitemaps and feeds
+python -m scraper --discover example.com | python -m scraper --crawl -   # discover, then crawl
+python -m scraper https://example.com/old-page --wayback             # archived copy if every tier fails
+```
 
-### Free proxies
+[`docs/1-getting-started/overview.md`](docs/1-getting-started/overview.md) explains every part in more depth.
 
-Public free proxy lists are unreliable and insecure — don't hardcode them. For a
-dependable free pool, sign up for **Webshare** (free tier: 10 rotating proxies) and paste
-them into `SCRAPER_PROXIES` as `http://user:pass@host:port#cc` (comma-separated), where
-`#cc` is the country Webshare lists for that proxy (`#us`, `#de`, ...). Each site always
-uses the same proxy, so it sees one visitor rather than ten; the country tag sets tier 1's
-browser language and timezone to match the IP. Tiers 0 and 1 route through it. Free
-proxies are datacenter IPs, which Cloudflare often flags: they spread load and give a
-second IP after a ban, but they do not beat IP-reputation blocks. Tier 3 (Browser Use
-Cloud) brings its own residential proxies for that.
+## Options and settings
 
-## Use
+<details>
+<summary><b>Command-line flags</b></summary>
 
-    python -m scraper https://example.com
-    python -m scraper https://example.com --format json
-    python -m scraper https://shop.com/item --extract "name,price,rating"   # typed JSON (paid agent)
-    python -m scraper https://shop.com/item --css "name=.title,price=.price" # typed JSON (free selectors)
-    python -m scraper --crawl urls.txt                                       # bulk crawl -> JSONL
-    cat urls.txt | python -m scraper --crawl -                               # URLs from stdin
-    python -m scraper --crawl urls.txt --out results/ --resume               # write files, resumable
-    python -m scraper --crawl urls.txt --css "name=.title,price=.price"      # bulk + structured fields
-    python -m scraper --crawl urls.txt --concurrency 8 --rate 0.5            # tune speed
-    python -m scraper --discover example.com > urls.txt                      # page URLs from sitemaps + feeds
-    python -m scraper --discover example.com | python -m scraper --crawl -   # discover, then crawl
-    python -m scraper https://example.com/old-page --wayback                 # archive copy if every tier fails
+| Flag | What it does |
+|---|---|
+| `--format markdown\|json` | Markdown (default) or the full result with `meta.trace` |
+| `--css "name=selector,…"` | Pull fields with CSS selectors; free; needs a page from tiers 0–2 |
+| `--extract "field,field"` | Let the tier 3 agent fill named fields; paid |
+| `--crawl FILE` | Scrape a list of URLs (one per line; `-` reads stdin) |
+| `--out DIR` / `--resume` | With `--crawl`: one `.md` per page plus `results.jsonl`; skip finished URLs on a rerun |
+| `--concurrency N` / `--rate SECONDS` | With `--crawl`: pages at once (default 4); gap per site (default 1 s) |
+| `--no-robots` | With `--crawl`: ignore robots.txt (only for your own sites) |
+| `--discover SITE` / `--limit N` | Print a site's page URLs from sitemaps and feeds (default limit 1000) |
+| `--wayback` | Use the Internet Archive's copy when every tier fails |
 
-## Tiers
+</details>
 
-0. Scrapling HTTP (curl_cffi) — cheapest, Chrome TLS/HTTP2 fingerprint, no browser;
-   can't run JS, so challenge pages and JS-only pages escalate (`SCRAPER_ENABLE_HTTP=false` to skip)
-1. Scrapling stealth Chromium — runs JS, solves Cloudflare interstitial/Turnstile (`solve_cloudflare`)
-2. Scrapling with your installed Google Chrome (`real_chrome=True`): a real Chrome
-   fingerprint for sites that block tier 1's Chromium; same proxy, profile and solver handling
-3. Browser Use Cloud agent — logins, CAPTCHAs, residential proxies, structured
-   extraction (needs BROWSER_USE_API_KEY, paid per run, capped at $0.50/run)
-4. Firecrawl API — managed proxies for hardest sites. With a key: SDK (proxies,
-   higher limits). Without a key: keyless free tier over REST (rate-limited).
+<details>
+<summary><b>Settings</b> (environment variables or a <code>.env</code> file; template: <a href=".env.example"><code>.env.example</code></a>)</summary>
 
-## How failures are handled (v3)
-
-Every response is classified by `scraper/gate.py`:
-
-| Verdict | Example | What the ladder does |
+| Setting | Default | What it does |
 |---|---|---|
-| ok | real page | return it |
-| incomplete | JS shell, under 100 visible chars | next tier |
-| challenge | "Just a moment", `cf_chl_opt` | next tier (a browser tier) |
-| rate_limited | HTTP 429, Cloudflare 1015 | wait (Retry-After, else 5 s, 10 s, ...), retry the same tier, up to `SCRAPER_RATE_LIMIT_RETRIES` times (default 2; base wait `SCRAPER_RATE_LIMIT_WAIT_S`, default 5) |
-| blocked_ip | Cloudflare 1005–1009 | move the site to another proxy and retry the same tier once (needs 2+ proxies); then skip the free tiers and go to tier 3/4 if enabled and within `SCRAPER_MAX_SPEND_USD` |
-| blocked | 403, 1010, 1020 | next tier |
+| `SCRAPER_ENABLE_HTTP` / `_STEALTH` / `_BROWSER` | `true` | Turn tiers 0, 1, 2 on or off |
+| `SCRAPER_ENABLE_AGENT`, `SCRAPER_BROWSER_USE_API_KEY` | off | Tier 3 (Browser Use, paid) |
+| `SCRAPER_ENABLE_API`, `SCRAPER_FIRECRAWL_API_KEY` | off | Tier 4 (Firecrawl; keyless free tier without a key) |
+| `SCRAPER_MAX_SPEND_USD` | `2.0` | Paid spend cap per run or crawl; each tier 3 attempt counts $0.50 |
+| `SCRAPER_PROXIES` | empty | Proxies, comma-separated, `http://user:pass@host:port#cc` (`#cc` = country, e.g. `#us`) |
+| `SCRAPER_PINS` | empty | Start chosen sites at a fixed tier, e.g. `reddit.com=1` |
+| `SCRAPER_PROFILE_DIR` | `storage/profiles` | Saved browser profile per site; empty = fresh each time |
+| `SCRAPER_CAPTURE_XHR` | `false` | Keep the JSON a page loads in `meta.xhr` |
+| `SCRAPER_WAYBACK` | `false` | `--wayback` for every run |
+| `SCRAPER_RATE_LIMIT_RETRIES` / `_WAIT_S` | `2` / `5.0` | Waits on a rate limit before moving on; first wait in seconds |
+| `SCRAPER_RETRY_ATTEMPTS` | `3` | Tries per tier on network errors |
+| `SCRAPER_REPROBE_RATE` | `0.05` | Share of visits that re-test the cheapest tier |
+| `SCRAPER_CRAWL_CONCURRENCY` / `_RATE_S` | `4` / `1.0` | Crawl defaults |
+| `SCRAPER_RESPECT_CRAWL_DELAY` | `true` | Honour robots.txt Crawl-delay |
+| `SCRAPER_AGENT_PROFILE_ID`, `_PROXY_COUNTRY`, `_WORKSPACE_ID`, `_CACHE_SCRIPT` | unset | Tier 3 extras: logged-in profile, proxy country, script caching |
 
-Tier 0 answers JavaScript-rendered pages from embedded framework data (`__NEXT_DATA__`, `__NUXT_DATA__`, `window.__INITIAL_STATE__`) when present; the result has `meta.source = "embedded"` and the data in `json`.
+</details>
 
-`--format json` output carries `meta.trace`: one entry per attempt with tier, verdict, reason and seconds. When every tier fails, the CLI prints the same lines to stderr.
-
-## Documents
-
-Binary documents (PDF, DOCX, XLSX, PPTX) are detected at tier 1 and converted to
-Markdown via markitdown — a URL ending in `.pdf` returns its text, not an error.
-PDF support ships in the `markitdown[pdf]` dependency (installed automatically).
-
-## Structured extraction
-
-Two ways to get structured data:
-
-- **CLI `--extract "name,price,..."`** — the agent tier (tier 3) reads the page and
-  fills the named fields from natural language, no CSS selectors needed. Returns typed
-  JSON. Uses the paid agent tier; requires `SCRAPER_ENABLE_AGENT` + key.
-- **CLI `--css "name=.sel,title=#id"`** — free. Runs the ladder, then pulls fields with
-  Scrapling's adaptive CSS selectors (self-heal across redesigns). Works on HTML tiers
-  (1–2); if the page only resolved via tier 3/4 there's no HTML, so use `--extract`.
-- **`scraper.parse.extract_fields(html, {...})`** — the same selector engine as a library
-  function, when you're calling from Python.
-
-## Bulk crawl
-
-    python -m scraper --crawl urls.txt          # one URL per line (# comments ok), JSONL out
-
-The crawler drives the full ladder per URL and adds the ops concerns: honors each
-domain's `robots.txt` (including `Crawl-delay`), dedups repeat URLs, rate-limits per domain
-(default 1s), retries transient network errors, and runs up to 4 concurrently. A URL that
-all tiers fail is skipped, not fatal. Default output is one JSON object per line (`url`,
-`tier`, `status`, `markdown`).
-
-Flags:
-
-- `--out DIR` — write one `.md` per URL plus a combined `results.jsonl` into `DIR`
-  (progress prints to stderr) instead of streaming JSONL to stdout.
-- `--resume` — checkpoint every completed URL and skip it on a rerun, so an interrupted
-  crawl of thousands of URLs continues where it stopped (failed URLs are retried).
-- `--css "name=.sel,..."` — attach free selector-extracted fields to each record.
-- `--concurrency N` / `--rate SECONDS` — override the parallelism and per-domain gap.
-- `--no-robots` — skip robots.txt fetching/enforcement.
+**About proxies.** Free proxy lists (for example Webshare's 10 free proxies) spread the load, but they are datacenter IPs that Cloudflare often flags. In testing, they failed challenges that passed from a home IP. When that happens, tier 1 retries once from your own IP and records `meta.proxy = "skipped after challenge"`. If your IP must stay hidden, leave `SCRAPER_PROXIES` empty. For sites that block by IP reputation, tier 3 brings residential proxies.
 
 ## Benchmark
 
-    python -m scraper.bench --out bench/results/$(date +%F).md   # free tiers, ~10 min
-    python -m scraper.bench --cold                                # without saved browser profiles
+`python -m scraper.bench` runs 12 real pages from [`bench/targets.csv`](bench/targets.csv) one at a time, starting each at tier 0. A page passes only if the result contains the text the target expects. Latest run, free tiers only (2026-12-02):
 
-Runs the pages in [`bench/targets.csv`](bench/targets.csv) (static, JavaScript, lazy
-loading, Cloudflare challenge, antibot, PDF, big sites) one at a time from tier 0, and
-prints success, "wrong page" (accepted a page missing the expected text), tier mix and
-timings per category. Run it weekly or after a Scrapling upgrade. Results so far:
-[`bench/results/`](bench/results/).
+| Category | Pages | Success | Tier that won | Median time |
+|---|---|---|---|---|
+| Static HTML | 3 | 100% | tier 0 | 3 s |
+| JavaScript-rendered | 2 | 100% | tier 1 | 24 s |
+| Lazy loading | 2 | 100% | tier 0 and 1 | 13 s |
+| PDF | 1 | 100% | tier 0 | 4 s |
+| Big sites (Reddit, Medium) | 2 | 100% | tier 1 | 55 s |
+| Cloudflare challenge | 1 | 100% | tier 1 | 225 s |
+| Antibot challenge | 1 | 100% | tier 1 | 169 s |
 
-## Known limitations
+The two challenge pages are slow because the attempt through the free proxy fails first; tier 1 then solves the challenge from the home IP. All runs: [`bench/results/`](bench/results/).
 
-- **`--css` needs HTML.** It works on tiers 1–2 (which carry source HTML). If a page only
-  succeeds at tier 3/4 there's no HTML to select against — use `--extract` instead.
-- **Free proxies can make Cloudflare worse.** A free datacenter proxy failed a challenge
-  that passed without it. So when a challenge fails through the proxy, tier 1 tries once
-  more from your own IP (`meta.proxy = "skipped after challenge"`). That retry uses your
-  real IP, so leave `SCRAPER_PROXIES` empty if the proxies are meant to hide it.
-- **Hardest sites still need paid help.** IP-reputation blocks (DataDome, Cloudflare
-  Turnstile) require residential proxies. Tier 3 (Browser Use Cloud) covers most via
-  its residential proxies + CAPTCHA solving; tier 4 (Firecrawl) is the last fallback.
-  Both are off by default.
+## Progress
 
-Done in v2.1 (previously listed as backlog): the tier-1 proxy path is verified to route
-through configured proxies (`SCRAPER_PROXIES`, comma-separated); `--out` writes per-URL
-Markdown files plus `results.jsonl`; `--resume` checkpoints and resumes interrupted crawls;
-transient network errors are retried with exponential backoff (`SCRAPER_RETRY_ATTEMPTS`);
-robots.txt `Crawl-delay` is honored; `--crawl` accepts `--css` for bulk structured output;
-and `--concurrency`/`--rate` expose the speed knobs.
+```mermaid
+timeline
+    title From v1.0 to v3.0
+    2026-07-08 : v1.0 · the escalation ladder, four tiers
+    2026-07-09 : v2.0 · crawl mode with robots.txt and rate limits
+               : v2.1 · retries, resumable crawls
+    2026-11-16 : Cloudflare research, ten sources
+               : v2.2 · tier 0 and the challenge solver
+    2026-12-02 : v3.0 · verdicts, sticky proxies, browser profiles, Chrome tier, discovery, benchmark
+```
 
-Done in v2: TierMemory downgrades via `SCRAPER_REPROBE_RATE`; `--css` gives free CLI
-selector extraction; `--crawl` adds the bulk ops layer (queue, dedup, robots.txt,
-per-domain rate limiting, proxy pool).
+Each version has a git tag and its own design folder in [`docs/2-versions/`](docs/2-versions/). [`CHANGELOG.md`](CHANGELOG.md) lists what changed in each. Not built yet: robots.txt checks for single URLs, and detection of decoy pages (Cloudflare's AI Labyrinth).
+
+## Project structure
+
+```mermaid
+flowchart LR
+    subgraph entry["Entry points"]
+        CLI["cli.py<br/>python -m scraper"]
+        CRAWL["crawl.py<br/>--crawl"]
+        BENCH["bench.py<br/>python -m scraper.bench"]
+    end
+    subgraph core["Core"]
+        ORCH["orchestrator.py<br/>runs the ladder"]
+        GATE["gate.py + detect.py<br/>verdicts"]
+        MEM["memory.py<br/>tier per site"]
+        PARSE["parse.py<br/>Markdown, embedded data, CSS"]
+    end
+    subgraph tiers["tiers/"]
+        T["tier0_http · tier1_stealth · tier2_browser<br/>tier3_agent · tier4_api"]
+    end
+    subgraph ops["ops/"]
+        PX["proxies.py<br/>sticky proxy + locale"]
+        POL["robots.py · ratelimit.py · retry.py"]
+        DISC["discover.py<br/>sitemaps, feeds, wayback"]
+    end
+    CLI --> ORCH
+    CRAWL --> ORCH
+    BENCH --> ORCH
+    CLI --> DISC
+    CRAWL --> POL
+    ORCH --> T
+    ORCH --> MEM
+    ORCH -.->|--wayback| DISC
+    T --> GATE
+    T --> PARSE
+    T --> PX
+```
+
+```
+escalation-scraper/
+├── scraper/              the code (about 1,700 lines of Python)
+│   ├── tiers/            one file per tier
+│   └── ops/              proxies, robots.txt, rate limits, retries, discovery
+├── skills/               escalation-scraper: the portable Agent Skill version
+├── tests/                262 offline tests; fixtures/ holds real saved pages
+├── bench/                benchmark targets and results
+├── docs/
+│   ├── 1-getting-started/      overview, install, Docker, sharing, full changelog
+│   ├── 2-versions/             one folder per version: design and build plan
+│   ├── 3-cloudflare-research/  ten sources on scraping Cloudflare sites, summarised
+│   └── 4-teaching-tools/       offline course and visual map (open the .html files)
+├── AGENTS.md             setup and rules for AI coding assistants
+├── CHANGELOG.md          versions at a glance
+├── Dockerfile, docker-compose.yml
+└── pyproject.toml
+```
+
+## Learn the subject
+
+- [`docs/1-getting-started/overview.md`](docs/1-getting-started/overview.md): how the scraper works, its history and known limits.
+- [`docs/3-cloudflare-research/`](docs/3-cloudflare-research/): ten sources on scraping Cloudflare-protected sites, summarised and compared with this tool.
+- [`docs/4-teaching-tools/cloudflare-scraping-course.html`](docs/4-teaching-tools/cloudflare-scraping-course.html): a ten-lesson offline course with a request simulator, an error-code decoder and a quiz. Download it and open it in a browser.
+
+## Responsible use
+
+The scraper fetches public pages the way a careful visitor would, and goes no further.
+
+- **It does:** match a real browser's fingerprint, solve the challenges a normal visitor sees, honour robots.txt and Crawl-delay in crawl mode, rate-limit per site, keep paid tiers off by default and capped.
+- **It does not:** call a site's origin server to skip Cloudflare, reverse-engineer Cloudflare's challenge scripts, pose as Googlebot or other verified bots, get past logins or paywalls without an account, or send denial-of-service volumes.
+- **Your part:** check each site's terms of service, and whether the data you collect is personal data. robots.txt is not checked for single URLs. For your own Cloudflare sites, add an allow rule for your crawler instead.
+
+## Contributing
+
+Issues and pull requests are welcome; see [`CONTRIBUTING.md`](CONTRIBUTING.md). The most useful contributions are real block pages for the test fixtures and new benchmark targets.
+
+## License
+
+[MIT](LICENSE)

@@ -7,7 +7,7 @@ description: Fetch a URL with the escalation-ladder scraper and return clean Mar
 
 Run the project's escalation-ladder scraper on a URL.
 
-1. Ensure deps installed: `pip install -e ".[browser,dev]"` and `playwright install chromium`.
+1. Ensure deps installed: `pip install -e ".[browser,dev]"` and `scrapling install` (see AGENTS.md).
 2. Run: `python -m scraper "<url>" --format markdown`
-3. If it exits non-zero (all tiers blocked), report the status and suggest enabling tier 4 (Firecrawl) in `.env`.
+3. If it exits non-zero (all tiers failed), show the trace lines it printed (which tier stopped where, and why); suggest `--wayback` for archived copies, or the paid tiers in `.env`.
 4. Return the Markdown to the user.
