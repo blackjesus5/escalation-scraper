@@ -176,6 +176,17 @@ Flags:
 - `--concurrency N` / `--rate SECONDS` — override the parallelism and per-domain gap.
 - `--no-robots` — skip robots.txt fetching/enforcement.
 
+## Benchmark
+
+    python -m scraper.bench --out bench/results/$(date +%F).md   # free tiers, ~10 min
+    python -m scraper.bench --cold                                # without saved browser profiles
+
+Runs the pages in [`bench/targets.csv`](bench/targets.csv) (static, JavaScript, lazy
+loading, Cloudflare challenge, antibot, PDF, big sites) one at a time from tier 0, and
+prints success, "wrong page" (accepted a page missing the expected text), tier mix and
+timings per category. Run it weekly or after a Scrapling upgrade. Results so far:
+[`bench/results/`](bench/results/).
+
 ## Known limitations
 
 - **`--css` needs HTML.** It works on tiers 1–2 (which carry source HTML). If a page only

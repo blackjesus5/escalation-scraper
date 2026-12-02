@@ -356,3 +356,26 @@ def test_build_gives_profiles_to_tier1_only():
 def test_build_empty_profile_dir_disables_profiles():
     o = build_orchestrator(Settings(_env_file=None, profile_dir=""))
     assert {t.tier: t for t in o.tiers}[1]._profile_dir is None
+
+
+class CrashTier:
+    def __init__(self, tier):
+        self.tier = tier
+
+    async def fetch(self, url):
+        raise RuntimeError("curl: (28) Connection timed out")
+
+
+@pytest.mark.asyncio
+async def test_unexpected_tier_error_escalates_with_error_step():
+    r = await Orchestrator([CrashTier(0), ScriptedTier(1)]).scrape("https://x.com")
+    assert r.tier == 1
+    assert r.meta["trace"][0]["verdict"] == "error"
+    assert "Connection timed out" in r.meta["trace"][0]["reason"]
+
+
+@pytest.mark.asyncio
+async def test_all_tiers_erroring_ends_as_blocked_error_with_trace():
+    with pytest.raises(BlockedError) as e:
+        await Orchestrator([CrashTier(0), CrashTier(1)]).scrape("https://x.com")
+    assert [s["verdict"] for s in e.value.trace] == ["error", "error"]

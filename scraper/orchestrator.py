@@ -116,6 +116,16 @@ class Orchestrator:
                 else:
                     i += 1
                 continue
+            except Exception as e:
+                # Network/library failure left after with_retry (e.g. a curl timeout
+                # through a dead proxy): this tier failed, the next one may not.
+                reason = f"{type(e).__name__}: {e}"[:200]
+                trace.append({"tier": tier.tier, "verdict": "error", "reason": reason,
+                              "seconds": round(self._clock() - started, 2)})
+                last_error = BlockedError(f"tier{tier.tier} error: {reason}")
+                waits = 0
+                i += 1
+                continue
             if result.ok:
                 trace.append(self._step(tier, Verdict.OK, "", started))
                 result.meta["attempts"] = attempts
