@@ -379,3 +379,16 @@ async def test_all_tiers_erroring_ends_as_blocked_error_with_trace():
     with pytest.raises(BlockedError) as e:
         await Orchestrator([CrashTier(0), CrashTier(1)]).scrape("https://x.com")
     assert [s["verdict"] for s in e.value.trace] == ["error", "error"]
+
+
+def test_build_tier2_uses_its_own_chrome_profiles_and_xhr_setting():
+    o = build_orchestrator(Settings(_env_file=None, profile_dir="/tmp/prof", capture_xhr=True))
+    by_tier = {t.tier: t for t in o.tiers}
+    assert by_tier[2]._profile_dir == "/tmp/prof/chrome"     # Chrome and Chromium profiles don't mix
+    assert by_tier[1]._capture_xhr and by_tier[2]._capture_xhr
+    assert not by_tier[0]._capture_xhr
+
+
+def test_build_tier2_profiles_off_when_profiles_off():
+    o = build_orchestrator(Settings(_env_file=None, profile_dir=""))
+    assert {t.tier: t for t in o.tiers}[2]._profile_dir is None

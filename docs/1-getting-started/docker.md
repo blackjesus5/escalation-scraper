@@ -41,7 +41,7 @@ The container's working folder `/data` is the `data/` folder in the repository o
 | `data/urls.txt` | input for `--crawl` (you create it) |
 | `data/results/` | one `.md` per page plus `results.jsonl` (with `--out results/`) |
 | `data/.scraper_memory.json` | which tier worked per site, kept between runs |
-| `data/storage/` | Crawlee's working files when tier 2 runs |
+| `data/storage/profiles/` | one browser profile per site (Cloudflare cookies), kept between runs |
 
 `data/` is in `.gitignore`. Delete it to reset the tier memory.
 
@@ -69,6 +69,7 @@ docker compose build --pull     # also refreshes the base image
 | Disk space | ~4.9 GB | ~1.5 GB |
 | Cloudflare challenge in our test | solved, 103 s | solved, 16 s |
 | Visible browser window for debugging | not available | available |
+| Tier 2 (installed Google Chrome) | not available: no Chrome in the image, so tier 2 errors and the ladder moves on | available |
 
 Measured on 2026-11-16 on the scrapingcourse.com practice page. The container runs headless Linux Chromium without a graphics card, which bot checks score as less human (see lesson 4 of the teaching course), so challenges can need more attempts.
 

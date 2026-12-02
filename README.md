@@ -52,7 +52,7 @@ Full step-by-step commands (prerequisites, optional tools, checks): see [`docs/1
 
     pip install -e ".[browser,dev]"        # free tiers (0, 1, 2)
     scrapling install                      # browsers for tiers 0-1
-    playwright install chromium            # required for tier 2
+    # tier 2 needs Google Chrome installed (brew install --cask google-chrome)
     pip install -e ".[browser,agent,api]"  # add paid tiers (3 + 4)
 
 ## Configure (optional, for tiers 3–4)
@@ -81,7 +81,8 @@ Ops / crawl options, all optional:
     SCRAPER_RESPECT_CRAWL_DELAY=true           # honor robots.txt Crawl-delay when larger than the rate
     SCRAPER_RETRY_ATTEMPTS=3                   # tries per tier on transient network errors (1 = no retry)
     SCRAPER_PINS=reddit.com=1,uxdesign.cc=1    # start these sites at tier 1 (full JS content)
-    SCRAPER_PROFILE_DIR=storage/profiles       # tier 1 browser profile per site (keeps Cloudflare cookies); empty = off
+    SCRAPER_PROFILE_DIR=storage/profiles       # browser profile per site (keeps Cloudflare cookies); empty = off
+    SCRAPER_CAPTURE_XHR=false                  # true: browser tiers save the page's JSON requests in meta.xhr
     SCRAPER_RATE_LIMIT_RETRIES=2               # waits on 429/1015 before escalating
     SCRAPER_RATE_LIMIT_WAIT_S=5                # first wait when no Retry-After is sent
 
@@ -114,7 +115,8 @@ Cloud) brings its own residential proxies for that.
 0. Scrapling HTTP (curl_cffi) — cheapest, Chrome TLS/HTTP2 fingerprint, no browser;
    can't run JS, so challenge pages and JS-only pages escalate (`SCRAPER_ENABLE_HTTP=false` to skip)
 1. Scrapling stealth Chromium — runs JS, solves Cloudflare interstitial/Turnstile (`solve_cloudflare`)
-2. Crawlee + Playwright — real browser, runs JS
+2. Scrapling with your installed Google Chrome (`real_chrome=True`): a real Chrome
+   fingerprint for sites that block tier 1's Chromium; same proxy, profile and solver handling
 3. Browser Use Cloud agent — logins, CAPTCHAs, residential proxies, structured
    extraction (needs BROWSER_USE_API_KEY, paid per run, capped at $0.50/run)
 4. Firecrawl API — managed proxies for hardest sites. With a key: SDK (proxies,

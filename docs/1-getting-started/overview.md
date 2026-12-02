@@ -20,7 +20,7 @@ Orchestrator ── starts at the tier that last worked for this domain (5% of v
  │
  ├─ Tier 0  plain HTTP with Chrome's TLS/HTTP2 fingerprint (curl_cffi)      free, ~1–3 s
  ├─ Tier 1  stealth Chromium + Cloudflare solver (Scrapling, Patchright)    free, ~10–16 s
- ├─ Tier 2  Playwright Chromium via Crawlee                                  free, ~10 s
+ ├─ Tier 2  installed Google Chrome + Cloudflare solver (Scrapling)          free, ~20–40 s
  ├─ Tier 3  Browser Use Cloud agent: residential IPs, CAPTCHA solving         paid, off by default
  └─ Tier 4  Firecrawl API: managed proxies                                    paid or keyless free tier, off by default
  │

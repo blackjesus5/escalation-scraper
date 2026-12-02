@@ -162,9 +162,13 @@ def build_orchestrator(settings) -> "Orchestrator":
     if settings.enable_http:
         tiers.append(HttpTier(proxy_pool=pool))
     if settings.enable_stealth:
-        tiers.append(StealthTier(proxy_pool=pool, profile_dir=settings.profile_dir))
+        tiers.append(StealthTier(proxy_pool=pool, profile_dir=settings.profile_dir,
+                                 capture_xhr=settings.capture_xhr))
     if settings.enable_browser:
-        tiers.append(BrowserTier())
+        # Chrome and Chromium profiles don't mix: tier 2 keeps its own folder.
+        chrome_dir = os.path.join(settings.profile_dir, "chrome") if settings.profile_dir else ""
+        tiers.append(BrowserTier(proxy_pool=pool, profile_dir=chrome_dir,
+                                 capture_xhr=settings.capture_xhr))
     if settings.agent_usable:
         # browser-use reads this from the environment at run time.
         os.environ["BROWSER_USE_API_KEY"] = settings.browser_use_api_key
