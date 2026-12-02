@@ -1,0 +1,20 @@
+url,category,must_contain
+# static: plain HTML, tier 0 should win
+https://example.com,static,Example Domain
+https://quotes.toscrape.com/,static,Albert Einstein
+https://books.toscrape.com/,static,A Light in the Attic
+# spa: content rendered by JavaScript; tier 0 sees a shell
+https://quotes.toscrape.com/js/,spa,Albert Einstein
+https://www.scrapingcourse.com/javascript-rendering,spa,Chaz Kangeroo Hoodie
+# lazy: content loads on scroll
+https://quotes.toscrape.com/scroll,lazy,Albert Einstein
+https://www.scrapingcourse.com/infinite-scrolling,lazy,Chaz Kangeroo Hoodie
+# cf-challenge / antibot: Cloudflare challenge and Turnstile-style test pages
+https://www.scrapingcourse.com/cloudflare-challenge,cf-challenge,You bypassed the Cloudflare challenge
+https://www.scrapingcourse.com/antibot-challenge,antibot,You bypassed the Antibot challenge
+# pdf: binary document converted to Markdown
+https://pdfobject.com/pdf/sample.pdf,pdf,This is a simple PDF
+# big-site: real sites with bot protection
+https://www.reddit.com/r/TechSEO/,big-site,TechSEO
+https://medium.com/,big-site,Medium
+# rate-limit: no stable public page that rate-limits on demand; covered by offline tests
