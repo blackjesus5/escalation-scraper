@@ -11,6 +11,7 @@ class HttpTier(StealthTier):
     exactly as in tier 1."""
 
     tier = 0
+    direct_on_challenge = False   # can't solve challenges at all; escalate instead
 
     @staticmethod
     def _fetch_kwargs(proxy=None, locale=None, timezone_id=None) -> dict:

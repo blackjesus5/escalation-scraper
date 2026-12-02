@@ -344,3 +344,15 @@ def test_build_passes_pool_and_budget():
 def test_agent_tier_cost_is_its_hard_cap():
     from scraper.tiers.tier3_agent import AgentTier, MAX_COST_USD
     assert AgentTier.cost_usd == MAX_COST_USD
+
+
+def test_build_gives_profiles_to_tier1_only():
+    o = build_orchestrator(Settings(_env_file=None, profile_dir="/tmp/prof"))
+    by_tier = {t.tier: t for t in o.tiers}
+    assert by_tier[1]._profile_dir == "/tmp/prof"
+    assert by_tier[0]._profile_dir is None
+
+
+def test_build_empty_profile_dir_disables_profiles():
+    o = build_orchestrator(Settings(_env_file=None, profile_dir=""))
+    assert {t.tier: t for t in o.tiers}[1]._profile_dir is None

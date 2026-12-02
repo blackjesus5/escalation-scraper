@@ -64,10 +64,15 @@ class AgentTier:
         return result.output
 
     async def fetch(self, url: str, task: str = DEFAULT_TASK, schema=None) -> ScrapeResult:
-        if self._run_fn is not None:
-            out = self._run_fn(url, task, schema)
-        else:
-            out = await self._real_run(url, task, schema)
+        from browser_use_sdk import BrowserUseError
+        try:
+            if self._run_fn is not None:
+                out = self._run_fn(url, task, schema)
+            else:
+                out = await self._real_run(url, task, schema)
+        except BrowserUseError as e:
+            # e.g. 402 out of credits: end the ladder with a trace, not a traceback.
+            raise BlockedError(f"tier3 Browser Use API error: {e}", status=e.status_code) from e
 
         if schema is not None:
             data = out.model_dump() if hasattr(out, "model_dump") else out

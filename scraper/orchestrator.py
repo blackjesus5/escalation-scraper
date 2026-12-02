@@ -152,7 +152,7 @@ def build_orchestrator(settings) -> "Orchestrator":
     if settings.enable_http:
         tiers.append(HttpTier(proxy_pool=pool))
     if settings.enable_stealth:
-        tiers.append(StealthTier(proxy_pool=pool))
+        tiers.append(StealthTier(proxy_pool=pool, profile_dir=settings.profile_dir))
     if settings.enable_browser:
         tiers.append(BrowserTier())
     if settings.agent_usable:

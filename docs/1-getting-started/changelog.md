@@ -12,7 +12,7 @@ Added:
 Changed:
 - Teaching course: definitions cross-checked against Wikipedia; corrected Cloudflare, Docker (containers share the host kernel), residential proxy (sourcing), XHR interception (also fetch) and hiQ v. LinkedIn (later breach-of-contract ruling and settlement)
 
-## v3: layer-aware ladder (in progress: phases 1–3 of 6 built)
+## v3: layer-aware ladder (in progress: phases 1–4 of 6 built)
 
 Design and build plan: [`docs/2-versions/v3-layer-aware-ladder/`](../2-versions/v3-layer-aware-ladder/).
 
@@ -49,6 +49,20 @@ Changed:
 - `scraper/tiers/tier3_agent.py`, `tier4_api.py`: `cost_usd` (tier 3 at its $0.50 cap; tier 4 not counted)
 - `scraper/config.py`: `SCRAPER_MAX_SPEND_USD` (default 2.0)
 - tests: 155 → 171
+
+Phase 4, browser profiles (branch `feat/v3-phase4`):
+
+Changed:
+- `scraper/tiers/tier1_stealth.py`: one persistent browser profile per site in `storage/profiles/<site>/` (`SCRAPER_PROFILE_DIR`, empty = off). Cloudflare's `cf_clearance` cookie survives between pages and runs: on scrapingcourse.com's challenge page the first visit took 170 s, the second 5.2 s. Fetches for the same site queue, since Chromium can't open one profile twice
+- `scraper/tiers/tier3_agent.py`: Browser Use API errors (e.g. 402, out of credits) end the ladder with a trace instead of crashing the CLI
+- `scraper/tiers/tier1_stealth.py`: when a Cloudflare challenge fails through the proxy, tier 1 retries once without it (`meta.proxy = "skipped after challenge"`); tier 0 does not, since it can't solve challenges
+- tests: 171 → 181
+
+Checked and not built:
+- Handing `cf_clearance` to tier 0: curl_cffi has no `chrome149` target to match the browser, and with the newest it has (`chrome`) the cookie got 403.
+- One open browser session per site during `--crawl`: the profile already keeps the cookies; a kept-open session would only save browser start-up time.
+
+Found: through a free Webshare (datacenter) proxy, tier 1 did not pass the same Cloudflare challenge in two tries; without a proxy it did. Hence the direct retry above.
 
 Left out of the design's phase 3: no `.scraper_profiles.json`/`DomainProfile` migration. The proxy choice is a hash of the domain, so it is the same every run without being stored; only a rotation after a ban resets when the run ends.
 
