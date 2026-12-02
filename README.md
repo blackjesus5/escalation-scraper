@@ -109,6 +109,9 @@ Cloud) brings its own residential proxies for that.
     python -m scraper --crawl urls.txt --out results/ --resume               # write files, resumable
     python -m scraper --crawl urls.txt --css "name=.title,price=.price"      # bulk + structured fields
     python -m scraper --crawl urls.txt --concurrency 8 --rate 0.5            # tune speed
+    python -m scraper --discover example.com > urls.txt                      # page URLs from sitemaps + feeds
+    python -m scraper --discover example.com | python -m scraper --crawl -   # discover, then crawl
+    python -m scraper https://example.com/old-page --wayback                 # archive copy if every tier fails
 
 ## Tiers
 

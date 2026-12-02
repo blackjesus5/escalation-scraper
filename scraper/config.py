@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     # Browser tiers record the JSON a page loads (XHR/fetch) into meta.xhr.
     capture_xhr: bool = False
 
+    # When every tier fails, try the Internet Archive's latest snapshot
+    # (meta.source = "wayback"). Also --wayback on the command line.
+    wayback: bool = False
+
     # TierMemory downgrade re-probe: fraction of visits that ignore the remembered
     # tier and retry from the cheapest, so a site that got easier is rediscovered.
     reprobe_rate: float = 0.05

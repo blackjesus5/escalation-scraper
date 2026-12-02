@@ -26,7 +26,7 @@ class Orchestrator:
 
     def __init__(self, tiers, memory=None, retry_attempts=1, sleep=None,
                  rate_limit_retries=2, rate_limit_wait_s=5.0, clock=None, pins=None,
-                 proxy_pool=None, max_spend_usd=None):
+                 proxy_pool=None, max_spend_usd=None, fallback=None):
         self.tiers = tiers
         self.memory = memory
         self._retry_attempts = retry_attempts
@@ -40,6 +40,9 @@ class Orchestrator:
         # None = no limit. Each paid attempt is charged its worst-case cost.
         self._max_spend_usd = max_spend_usd
         self.spent_usd = 0.0
+        # async url -> ScrapeResult | None, tried once when every tier failed
+        # (the Wayback Machine, see ops/discover.py).
+        self._fallback = fallback
 
     def _pinned(self, url: str) -> int | None:
         host = urlparse(url).hostname or ""
@@ -139,6 +142,17 @@ class Orchestrator:
             waits = 0
             i += 1
 
+        if self._fallback is not None:
+            started = self._clock()
+            archived = await self._fallback(url)
+            step = {"tier": "wayback", "verdict": "ok" if archived else "failed",
+                    "reason": "" if archived else "no usable snapshot",
+                    "seconds": round(self._clock() - started, 2)}
+            trace.append(step)
+            if archived is not None:
+                archived.meta.update(attempts=attempts, trace=trace)
+                return archived
+
         err = BlockedError(
             f"all tiers failed after {attempts}",
             status=last_error.status if last_error else 0,
@@ -156,6 +170,7 @@ def build_orchestrator(settings) -> "Orchestrator":
     from scraper.tiers.tier3_agent import AgentTier
     from scraper.tiers.tier4_api import ApiTier
     from scraper.ops.proxies import ProxyPool
+    from scraper.ops.discover import wayback_fetch
 
     tiers = []
     pool = ProxyPool(settings.proxies) if settings.proxies else None
@@ -187,4 +202,5 @@ def build_orchestrator(settings) -> "Orchestrator":
                         rate_limit_retries=settings.rate_limit_retries,
                         rate_limit_wait_s=settings.rate_limit_wait_s,
                         pins=settings.pins, proxy_pool=pool,
-                        max_spend_usd=settings.max_spend_usd)
+                        max_spend_usd=settings.max_spend_usd,
+                        fallback=wayback_fetch if settings.wayback else None)

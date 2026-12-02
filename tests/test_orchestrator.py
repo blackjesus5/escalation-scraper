@@ -392,3 +392,32 @@ def test_build_tier2_uses_its_own_chrome_profiles_and_xhr_setting():
 def test_build_tier2_profiles_off_when_profiles_off():
     o = build_orchestrator(Settings(_env_file=None, profile_dir=""))
     assert {t.tier: t for t in o.tiers}[2]._profile_dir is None
+
+
+@pytest.mark.asyncio
+async def test_fallback_runs_only_when_every_tier_failed():
+    async def fallback(url):
+        return ScrapeResult(url=url, markdown="# archived", tier=-1, status=200,
+                            meta={"source": "wayback", "timestamp": "2025"})
+    t0 = ScriptedTier(0, [BlockedError("x", verdict=Verdict.BLOCKED)])
+    r = await Orchestrator([t0], fallback=fallback).scrape("https://x.com")
+    assert r.meta["source"] == "wayback"
+    assert [s["verdict"] for s in r.meta["trace"]] == ["blocked", "ok"]
+    assert r.meta["trace"][-1]["tier"] == "wayback"
+    ok = await Orchestrator([ScriptedTier(0)], fallback=fallback).scrape("https://x.com")
+    assert "source" not in ok.meta
+
+
+@pytest.mark.asyncio
+async def test_fallback_finding_nothing_still_raises():
+    async def nothing(url):
+        return None
+    with pytest.raises(BlockedError) as e:
+        await Orchestrator([ScriptedTier(0, [BlockedError("x", verdict=Verdict.BLOCKED)])],
+                           fallback=nothing).scrape("https://x.com")
+    assert (e.value.trace[-1]["tier"], e.value.trace[-1]["verdict"]) == ("wayback", "failed")
+
+
+def test_build_wires_wayback_only_when_enabled():
+    assert build_orchestrator(Settings(_env_file=None))._fallback is None
+    assert build_orchestrator(Settings(_env_file=None, wayback=True))._fallback is not None
